@@ -1,5 +1,10 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.3.0
+
+- Dodano edytor kanałów z odczytem, edycją, eksportem i zapisem zmian w przeglądarce. Import istniejących obrazów `.img` jest opcjonalny.
+- Dodano podpowiedzi przy polach i przyciskach oraz rozwijaną pomoc [?] w trzech zakładkach.
+
 ## 1.2.0
 
 - Dodano trzy zakładki, odczyt i zapis kanałów przez Web Serial oraz eksport kopii `.img`.

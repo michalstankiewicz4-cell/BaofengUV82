@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
-<title>Baofeng UV-82 – porównywarka obrazów .img</title>
-<meta name="description" content="Otwórz i porównaj kopie pamięci Baofeng UV-82. Sprawdź częstotliwości RX i TX, nazwy kanałów, ustawienia skanowania i różnice bajt po bajcie.">
+<title>Baofeng UV-82 – edytor kanałów i kopie pamięci</title>
+<meta name="description" content="Programuj kanały Baofeng UV-82 w przeglądarce. Odczytuj kopie przez USB, edytuj częstotliwości i tony, zapisuj kanały i porównuj pliki .img.">
 <link rel="canonical" href="https://michalstankiewicz4-cell.github.io/BaofengUV82/">
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
@@ -108,18 +108,32 @@
   .form-label { display: block; margin-top: 12px; }
   select { display: block; max-width: 100%; color: var(--text); background: #23373d; border: 1px solid #536a70; border-radius: 7px; padding: 6px 9px; font: inherit; margin-top: 4px; }
   audio { width: 100%; margin-top: 12px; }
+  .heading-row { display: flex; align-items: center; gap: 9px; }
+  .help-button { flex: 0 0 auto; display: inline-grid; place-items: center; min-width: 30px; min-height: 28px; padding: 0 5px; background: transparent; color: var(--mint); font: .78rem ui-monospace, Consolas, monospace; }
+  .help-button[aria-expanded=true] { background: #30483e; }
+  .help-panel { margin: 10px 0 5px; padding: 10px 12px; border-left: 2px solid #8abea1; background: #202f32; border-radius: 0 7px 7px 0; color: var(--text); font-size: .9rem; }
+  .help-panel p { margin: 0; color: var(--text); }
+  .help-panel p + p { margin-top: 8px; }
+  .control-tooltip { position: fixed; z-index: 20; width: max-content; max-width: min(280px, calc(100vw - 24px)); padding: 7px 9px; border: 1px solid #759e91; border-radius: 7px; background: #0c1719; color: var(--text); box-shadow: 0 5px 16px #0007; font-size: .8rem; overflow-wrap: anywhere; }
+  .editor-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 12px 0 0; border: 0; min-inline-size: 0; }
+  .editor-fields label { font-size: .88rem; color: var(--muted); }
+  .editor-fields input:not([type=checkbox]), .editor-fields select { width: 100%; display: block; margin-top: 4px; color: var(--text); background: #23373d; border: 1px solid #536a70; border-radius: 7px; padding: 6px 9px; font: inherit; }
+  .editor-flags { display: flex; align-items: center; gap: 6px; min-height: 30px; align-self: end; }
+  input[type=checkbox] { accent-color: var(--mint); }
   @media (max-width: 650px) {
     main { padding: 22px 14px 36px; }
     .files, .details, .bytes { grid-template-columns: 1fr; }
     .workbench { grid-template-columns: 1fr; }
+    .editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   }
 </style>
 <main>
   <header>
-    <h1>Laboratorium UV‑82</h1>
-    <p class="version">Wersja 1.2.0</p>
-    <p>Otwórz kopię pamięci Baofeng UV-82, aby zobaczyć kanały, częstotliwości i ustawienia skanowania. Wczytaj dwa obrazy, aby porównać je bajt po bajcie.</p>
+    <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
+    <p class="version">Wersja 1.3.0</p>
+    <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
+    <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Narzędzia radia">
@@ -130,11 +144,15 @@
 
   <div id="backup-panel" role="tabpanel" aria-labelledby="tab-backup">
   <section class="card serial" aria-labelledby="usb-title">
-    <h2 id="usb-title">Kopia konfiguracji z radia</h2>
+    <div class="heading-row"><h2 id="usb-title">Kopia konfiguracji z radia</h2><button class="help-button" type="button" aria-label="Pomoc z odczytem przez USB" aria-expanded="false" aria-controls="help-usb">[?]</button></div>
+    <div class="help-panel" id="help-usb" hidden>
+      <p>Kabel USB–K1 do programowania ma dwie wtyczki do bocznego złącza radia. W Windows powinien pojawić się w Menedżerze urządzeń w sekcji <strong>Porty (COM i LPT)</strong>. Adapter widoczny jako słuchawki lub głośnik służy do dźwięku.</p>
+      <p>Jeśli port się pojawia, lecz radio milczy, zamknij inne programy korzystające z tego portu, wyłącz radio, dociśnij obie wtyczki i włącz radio ponownie. Pobierz pierwszą kopię .img przed edycją kanałów.</p>
+    </div>
     <p class="meta">Podłącz wyłączone radio kablem USB–K1, włącz je i wybierz port COM. W przeglądarce użyj Chrome lub Edge na komputerze.</p>
     <div class="bar">
-      <button id="serial-read" class="primary" type="button">Odczytaj UV-82 przez USB</button>
-      <a id="backup-save" hidden>Pobierz kopię .img</a>
+      <button id="serial-read" class="primary" type="button" data-tip="Wybierz port kabla i pobierz konfigurację z radia.">Odczytaj UV-82 przez USB</button>
+      <a id="backup-save" data-tip="Zapisz kopię odczytaną z radia na komputerze." hidden>Pobierz kopię .img</a>
       <progress id="serial-progress" aria-label="Postęp komunikacji z radiem" hidden></progress>
     </div>
     <p id="serial-status" class="meta" role="status">Kopia obejmuje kanały, ustawienia i identyfikator firmware.</p>
@@ -142,43 +160,49 @@
 
   <div class="files">
     <div class="card">
-      <h2><label for="file-a">Obraz bazowy</label></h2>
-      <input id="file-a" type="file" accept=".img" aria-describedby="meta-a">
+      <div class="heading-row"><h2><label for="file-a">Obraz bazowy</label></h2><button class="help-button" type="button" aria-label="Pomoc z obrazem bazowym" aria-expanded="false" aria-controls="help-base">[?]</button></div>
+      <div class="help-panel" id="help-base" hidden><p>Wybierz pierwszą kopię albo wcześniejszy stan radia. Jeden obraz wystarczy do sprawdzenia kanałów. Drugi obraz pozwala zobaczyć zmiany względem tego punktu odniesienia.</p></div>
+      <input id="file-a" type="file" accept=".img" aria-describedby="meta-a" data-tip="Otwórz obraz .img używany jako punkt odniesienia.">
       <p class="meta" id="meta-a" aria-live="polite"></p>
     </div>
     <div class="card">
-      <h2><label for="file-b">Obraz porównawczy</label></h2>
-      <input id="file-b" type="file" accept=".img" aria-describedby="meta-b">
+      <div class="heading-row"><h2><label for="file-b">Obraz porównawczy</label></h2><button class="help-button" type="button" aria-label="Pomoc z obrazem porównawczym" aria-expanded="false" aria-controls="help-compare">[?]</button></div>
+      <div class="help-panel" id="help-compare" hidden><p>Wybierz drugą kopię tego samego modelu. Najłatwiej sprawdzić zmianę, porównując obraz sprzed edycji z kopią po edycji albo z ponownym odczytem radia.</p></div>
+      <input id="file-b" type="file" accept=".img" aria-describedby="meta-b" data-tip="Otwórz drugi obraz .img, aby wyróżnić zmiany.">
       <p class="meta" id="meta-b" aria-live="polite"></p>
     </div>
   </div>
   <div class="bar">
-    <button id="demo" type="button">Wczytaj demonstrację</button>
-    <button id="clear" type="button">Wyczyść obrazy</button>
+    <button id="demo" type="button" data-tip="Pokaż przykładową zmianę, dodanie i usunięcie kanału.">Wczytaj demonstrację</button>
+    <button id="clear" type="button" data-tip="Zamknij obrazy w porównywarce. Pliki na dysku pozostają dostępne.">Wyczyść obrazy</button>
     <span class="muted">Pliki .img są odczytywane lokalnie</span>
   </div>
 
   <div id="results" hidden>
     <section class="card" aria-labelledby="map-title">
-      <h2 id="map-title">Mapa pamięci kanałów</h2>
+      <div class="heading-row"><h2 id="map-title">Mapa pamięci kanałów</h2><button class="help-button" type="button" aria-label="Pomoc z mapą kanałów" aria-expanded="false" aria-controls="help-map">[?]</button></div>
+      <div class="help-panel" id="help-map" hidden><p>Każde pole to jeden z kanałów 0–127. Wybierz pole, aby obejrzeć szczegóły. Po wejściu na mapę klawiszem Tab możesz przechodzić między kanałami strzałkami. Home i End prowadzą do pierwszego i ostatniego pola.</p><p>Kolory pokazują stan rekordu. Kanał może zostać oznaczony jako zmieniony nawet przy identycznej częstotliwości, np. po zmianie nazwy lub ustawienia skanowania.</p></div>
       <p id="overview" class="meta" aria-live="polite"></p>
       <div id="legend" class="legend"></div>
       <div id="slots" class="grid" role="group" aria-label="Kanały od 0 do 127"></div>
     </section>
 
     <section class="card" id="channel" aria-labelledby="channel-title">
-      <h2 id="channel-title" tabindex="-1"></h2>
+      <div class="heading-row"><h2 id="channel-title" tabindex="-1"></h2><button class="help-button" type="button" aria-label="Pomoc ze szczegółami kanału" aria-expanded="false" aria-controls="help-channel">[?]</button></div>
+      <div class="help-panel" id="help-channel" hidden><p><strong>RX</strong> to odbiór, <strong>TX</strong> to nadawanie, a <strong>Wył.</strong> oznacza wyłączone nadawanie na zapisanym kanale. <strong>FM</strong> oznacza szeroki tryb, a <strong>NFM</strong> wąski. Skanowanie pomija kanały oznaczone jako pomijane.</p><p>Otwórz „Bajty rekordu i nazwy”, aby zobaczyć adresy w obrazie i podświetlone różnice.</p></div>
       <div id="channel-details" class="details"></div>
       <details id="raw"><summary>Bajty rekordu i nazwy</summary><div id="raw-bytes" class="bytes"></div></details>
     </section>
 
     <section class="card" aria-labelledby="info-title">
-      <h2 id="info-title">Tekst startowy i identyfikator firmware</h2>
+      <div class="heading-row"><h2 id="info-title">Tekst startowy i identyfikator firmware</h2><button class="help-button" type="button" aria-label="Pomoc z tekstem startowym i firmware" aria-expanded="false" aria-controls="help-info">[?]</button></div>
+      <div class="help-panel" id="help-info" hidden><p>Tekst startowy zawiera do dwóch krótkich wierszy zapisanych w obrazie. Radio wyświetla je, gdy jego ustawienia startu wybierają wiadomość. Identyfikator firmware pomaga rozpoznać odmianę radia przy porównaniu kopii.</p></div>
       <div id="image-info" class="details"></div>
     </section>
 
     <section class="card" aria-labelledby="list-title">
-      <h2 id="list-title">Zapisane kanały</h2>
+      <div class="heading-row"><h2 id="list-title">Zapisane kanały</h2><button class="help-button" type="button" aria-label="Pomoc z tabelą kanałów" aria-expanded="false" aria-controls="help-list">[?]</button></div>
+      <div class="help-panel" id="help-list" hidden><p>Kliknięcie numeru kanału otwiera jego szczegóły i oba zestawy bajtów. Na wąskim ekranie tabelę można przesuwać w poziomie.</p></div>
       <p class="meta" id="list-description" hidden>Tabela pokazuje wartości z obrazu porównawczego. Dla usuniętych kanałów pokazuje obraz bazowy.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-labelledby="list-title">
         <table>
@@ -192,22 +216,53 @@
   <section class="card instructions" aria-labelledby="img-help-title">
     <h2 id="img-help-title">Jak uzyskać obraz Baofeng UV-82?</h2>
     <p>Podłącz radio kablem USB do programowania. Odczytaj konfigurację i zapisz ją jako plik <code>.img</code> i otwórz go w Laboratorium.</p>
-    <p>Do porównania możesz zmienić nazwę jednego kanału, zapisać osobną kopię i otworzyć oba pliki na tej stronie.</p>
+    <p>W edytorze Laboratorium możesz też otworzyć obraz .img, zmienić kanały i pobrać osobną kopię bez instalowania dodatkowych programów.</p>
   </section>
   </div>
 
   <div id="program-panel" role="tabpanel" aria-labelledby="tab-program" hidden>
     <section class="card instructions" aria-labelledby="program-title">
-      <h2 id="program-title">Zapisz kanały do swojego UV-82</h2>
-      <p>Zrób kopię przez USB w zakładce „Kopie i porównanie”. Zmień kanały, zapisz osobny plik i wybierz go tutaj. Zapis obejmuje rekordy zmienionych kanałów i ich nazwy.</p>
-      <label class="form-label" for="program-file">Zmodyfikowana kopia .img</label>
-      <input id="program-file" type="file" accept=".img">
+      <div class="heading-row"><h2 id="program-title">Edytor kanałów UV-82</h2><button class="help-button" type="button" aria-label="Pomoc z edycją i zapisem kanałów" aria-expanded="false" aria-controls="help-program">[?]</button></div>
+      <div class="help-panel" id="help-program" hidden>
+        <p>„Zapisz w projekcie” aktualizuje roboczą kopię. Możesz edytować kolejne kanały, pobrać projekt albo wrócić do ustawień kanału z kopii bazowej.</p>
+        <p>„Zapisz zmienione kanały” wysyła zatwierdzone zmiany do radia po sprawdzeniu identyfikatora oraz stanu edytowanych kanałów. Po zapisie ponownie włącz radio i porównaj jego nowy odczyt z projektem.</p>
+        <p>Domyślnie nowy kanał służy do odbioru. Przy oddzielnej częstotliwości TX wpisz pełną częstotliwość nadawania w MHz. Tony CTCSS/DCS można wybrać osobno dla RX i TX. Ton RX wycisza sygnały, które go nie zawierają.</p>
+      </div>
+      <p id="editor-source" class="meta"></p>
+      <form id="channel-editor">
+        <fieldset id="editor-fields" class="editor-fields">
+          <label>Kanał<select id="edit-number" data-tip="Wybierz zajęty lub pusty kanał z kopii."></select></label>
+          <label>Nazwa<input id="edit-name" type="text" maxlength="7" autocomplete="off" data-tip="Do 7 znaków ASCII, np. RADIO."></label>
+          <label>Odbiór RX [MHz]<input id="edit-rx" type="text" inputmode="decimal" required placeholder="np. 145,50000" data-tip="Częstotliwość, na której radio będzie słuchać."></label>
+          <label>Tryb<select id="edit-mode" data-tip="NFM to wąskie pasmo, FM to szerokie."><option value="NFM">NFM · wąski</option><option value="FM">FM · szeroki</option></select></label>
+          <label>Nadawanie<select id="edit-duplex" data-tip="Ustaw tylko odbiór, tę samą lub osobną częstotliwość TX."><option value="off">Wyłączone</option><option value="same">Taka sama jak RX</option><option value="split">Oddzielna częstotliwość</option></select></label>
+          <label id="edit-tx-field" hidden>Nadawanie TX [MHz]<input id="edit-tx" type="text" inputmode="decimal" data-tip="Podaj pełną częstotliwość TX, bez przesunięcia względem RX."></label>
+          <label>Ton RX<select id="edit-rx-tone" data-tip="Ton lub kod, przy którym radio otwiera głośnik."></select></label>
+          <label>Ton TX<select id="edit-tx-tone" data-tip="Ton lub kod wysyłany podczas nadawania."></select></label>
+          <label>Moc TX<select id="edit-power" data-tip="Ustawienie mocy nadawania zapisanego kanału."><option value="1">Niska</option><option value="0">Wysoka</option></select></label>
+          <label class="editor-flags"><input id="edit-scan" type="checkbox" data-tip="Uwzględnij kanał podczas skanowania pamięci."> Skanuj kanał</label>
+          <label class="editor-flags"><input id="edit-busy" type="checkbox" data-tip="Zablokuj nadawanie, gdy kanał jest zajęty."> Blokada zajętego kanału</label>
+        </fieldset>
+        <div class="bar">
+          <button id="editor-apply" type="submit" data-tip="Zapisz wartości formularza w kopii roboczej.">Zapisz w projekcie</button>
+          <button id="editor-restore" type="button" data-tip="Przywróć ustawienia tego kanału z obrazu bazowego.">Przywróć kanał</button>
+          <button id="editor-remove" type="button" data-tip="Oznacz kanał jako pusty w projekcie.">Opróżnij kanał</button>
+          <a id="editor-download" data-tip="Pobierz projekt w formacie .img." hidden>Pobierz projekt .img</a>
+        </div>
+      </form>
+      <p id="editor-status" class="meta" role="status"></p>
       <p id="program-summary" class="meta" role="status"></p>
-      <div class="bar"><button id="serial-write" class="primary" type="button" disabled>Zapisz zmienione kanały</button></div>
+      <div class="bar"><button id="serial-write" class="primary" type="button" data-tip="Wyślij zmienione kanały przez port kabla USB–K1." disabled>Zapisz zmienione kanały</button></div>
       <p id="program-status" class="meta" role="status"></p>
+      <details id="program-import">
+        <summary>Importuj przygotowany plik .img</summary>
+        <label class="form-label" for="program-file">Obraz kanałów UV-82</label>
+        <input id="program-file" type="file" accept=".img" data-tip="Wczytaj projekt z Laboratorium lub kopię zapisaną wcześniej.">
+      </details>
     </section>
     <section class="card instructions" aria-labelledby="firmware-title">
-      <h2 id="firmware-title">Firmware radia</h2>
+      <div class="heading-row"><h2 id="firmware-title">Firmware radia</h2><button class="help-button" type="button" aria-label="Pomoc z firmware radia" aria-expanded="false" aria-controls="help-firmware">[?]</button></div>
+      <div class="help-panel" id="help-firmware" hidden><p>Plik .img zawiera konfigurację radiotelefonu i tekst służący do rozpoznania wersji. Na UV-82 złącze programowania udostępnia pamięć ustawień. Aktualizacja kodu wykonywanego przez mikrokontroler wymagałaby sprzętu i interfejsu zaprojektowanego do aktualizacji firmware’u.</p></div>
       <p id="firmware-status">Identyfikator pojawi się po odczycie radia przez USB.</p>
       <p>W klasycznym UV-82 pamięć programu mikrokontrolera jest programowana fabrycznie jeden raz. Złącze USB–K1 daje dostęp do konfiguracji radia. Pełny odczyt kodu firmware’u i instalowanie zestawów funkcji przez to złącze są niedostępne.</p>
       <p><a href="https://www.miklor.com/UV5R/UV5R-FAQ.php">Dokumentacja firmware UV-82</a></p>
@@ -217,36 +272,38 @@
   <div id="workshop-panel" role="tabpanel" aria-labelledby="tab-workshop" hidden>
     <div class="workbench">
       <section class="card instructions" aria-labelledby="sim-title">
-        <h2 id="sim-title">Symulator panelu UV-82</h2>
+        <div class="heading-row"><h2 id="sim-title">Symulator panelu UV-82</h2><button class="help-button" type="button" aria-label="Pomoc z obsługą symulatora" aria-expanded="false" aria-controls="help-sim">[?]</button></div>
+        <div class="help-panel" id="help-sim" hidden><p>Strzałka na ekranie wskazuje aktywny wiersz. Przełącz go przyciskiem A/B. Zmieniaj kanały strzałkami, uruchom skanowanie lub dwukrotnie naciśnij MENU, żeby przełączyć nazwę i częstotliwość. PTT pokazuje wyłącznie symulowany stan na ekranie.</p></div>
         <p>Poruszaj się po kanałach A i B, przełącz widok i uruchom skanowanie. Symulator używa kopii bazowej lub kanałów demonstracyjnych.</p>
         <div class="radio">
           <div class="radio-screen" id="sim-screen" role="status" aria-label="Ekran symulatora"></div>
           <div class="radio-buttons" id="sim-buttons">
-            <button type="button" data-action="power">Zasilanie</button>
-            <button type="button" data-action="display">Kanał / MHz</button>
-            <button type="button" data-action="line">A / B</button>
-            <button type="button" data-action="prev" aria-label="Poprzedni kanał">▼</button>
-            <button type="button" data-action="next" aria-label="Następny kanał">▲</button>
-            <button type="button" data-action="scan" aria-pressed="false">Skanuj</button>
-            <button type="button" data-action="menu">MENU</button>
-            <button type="button" data-action="exit">EXIT</button>
-            <button type="button" data-action="ptt">PTT · demo</button>
+            <button type="button" data-action="power" data-tip="Włącz lub wyłącz ekran symulatora.">Zasilanie</button>
+            <button type="button" data-action="display" data-tip="Przełącz wyświetlanie nazwy i częstotliwości.">Kanał / MHz</button>
+            <button type="button" data-action="line" data-tip="Wybierz górny lub dolny wiersz ekranu.">A / B</button>
+            <button type="button" data-action="prev" aria-label="Poprzedni kanał" data-tip="Przejdź do poprzedniego kanału w aktywnym wierszu.">▼</button>
+            <button type="button" data-action="next" aria-label="Następny kanał" data-tip="Przejdź do następnego kanału w aktywnym wierszu.">▲</button>
+            <button type="button" data-action="scan" aria-pressed="false" data-tip="Włącz lub zatrzymaj przeglądanie kanałów oznaczonych do skanowania.">Skanuj</button>
+            <button type="button" data-action="menu" data-tip="Otwórz menu symulatora. Drugie naciśnięcie zmienia widok.">MENU</button>
+            <button type="button" data-action="exit" data-tip="Zamknij menu lub zatrzymaj skanowanie.">EXIT</button>
+            <button type="button" data-action="ptt" data-tip="Pokaż symulację PTT dla aktywnego wiersza.">PTT · demo</button>
           </div>
         </div>
       </section>
       <section class="card instructions" aria-labelledby="audio-title">
-        <h2 id="audio-title">Nagrywanie odsłuchu</h2>
+        <div class="heading-row"><h2 id="audio-title">Nagrywanie odsłuchu</h2><button class="help-button" type="button" aria-label="Pomoc z nagrywaniem odsłuchu" aria-expanded="false" aria-controls="help-audio">[?]</button></div>
+        <div class="help-panel" id="help-audio" hidden><p>Do nagrania z kabla potrzebujesz wejścia audio widocznego w systemie jako mikrofon lub wejście liniowe. Samo wyjście słuchawkowe adaptera USB nie dostarcza dźwięku do nagrywania. Możesz przetestować funkcję zwykłym mikrofonem.</p><p>Przeglądarka poprosi o dostęp do wejścia audio. Nazwy urządzeń mogą pojawić się po udzieleniu dostępu. Zatrzymaj nagrywanie i pobierz plik przed zamknięciem strony.</p></div>
         <p>Podaj dźwięk z wyjścia słuchawkowego radia na wejście audio komputera. Możesz też nagrać głośnik radia mikrofonem. Nagranie zostaje w przeglądarce do pobrania.</p>
         <label class="form-label" for="audio-input">Wejście audio</label>
-        <select id="audio-input"><option value="">Domyślne wejście systemowe</option></select>
+        <select id="audio-input" data-tip="Wybierz mikrofon lub wejście liniowe komputera."><option value="">Domyślne wejście systemowe</option></select>
         <div class="bar">
-          <button id="audio-refresh" type="button">Odśwież wejścia</button>
-          <button id="audio-start" class="primary" type="button">Zacznij nagrywanie</button>
-          <button id="audio-stop" type="button" disabled>Zatrzymaj</button>
+          <button id="audio-refresh" type="button" data-tip="Zaktualizuj listę po podłączeniu urządzenia audio.">Odśwież wejścia</button>
+          <button id="audio-start" class="primary" type="button" data-tip="Nagraj dźwięk z wybranego wejścia.">Zacznij nagrywanie</button>
+          <button id="audio-stop" type="button" data-tip="Zakończ nagranie i przygotuj plik do pobrania." disabled>Zatrzymaj</button>
         </div>
         <p id="audio-status" class="meta" role="status"></p>
         <audio id="audio-playback" controls hidden></audio>
-        <a id="audio-save" hidden>Pobierz nagranie</a>
+        <a id="audio-save" data-tip="Zapisz bieżące nagranie na komputerze." hidden>Pobierz nagranie</a>
       </section>
     </div>
   </div>
@@ -256,6 +313,7 @@
     <a href="https://github.com/michalstankiewicz4-cell/BaofengUV82">Kod źródłowy</a>
   </footer>
 </main>
+<div class="control-tooltip" id="control-tooltip" role="tooltip" hidden></div>
 
 <script>
 'use strict';
@@ -481,6 +539,7 @@ function paint() {
   });
   get('results').hidden = images.length === 0;
   updateSimulatorProfile();
+  updateEditorBase();
   if (!images.length) return;
 
   const comparing = images.length === 2;
@@ -506,7 +565,8 @@ function paint() {
     slot.setAttribute('aria-label', `Kanał ${number} · ${states[state][0]}`);
     slot.setAttribute('aria-pressed', String(number === selected));
     slot.tabIndex = number === selected ? 0 : -1;
-    slot.title = states[state][0];
+    const current = after && !after.empty ? after : before;
+    if (!current.empty) slot.dataset.tip = `${current.name || `Kanał ${number}`} · RX ${showFrequency(current.rx)} MHz. ${states[state][0]}.`;
     slot.addEventListener('click', () => selectSlot(number));
     slots.append(slot);
 
@@ -814,6 +874,197 @@ let programImage = null;
 let serialPort = null;
 let serialBusy = false;
 let programRevision = 0;
+let editorBase = null;
+const editorNumber = get('edit-number');
+const editorDuplex = get('edit-duplex');
+const editorDownload = get('editor-download');
+
+const ctcss = [670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148,
+  1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679, 1713, 1738, 1773, 1799,
+  1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541];
+const dcs = [23, 25, 26, 31, 32, 36, 43, 47, 51, 53, 54, 65, 71, 72, 73, 74, 114, 115, 116, 122, 125, 131,
+  132, 134, 143, 145, 152, 155, 156, 162, 165, 172, 174, 205, 212, 223, 225, 226, 243, 244, 245, 246, 251,
+  252, 255, 261, 263, 265, 266, 271, 274, 306, 311, 315, 325, 331, 332, 343, 346, 351, 356, 364, 365, 371,
+  411, 412, 413, 423, 431, 432, 445, 446, 452, 454, 455, 462, 464, 465, 466, 503, 506, 516, 523, 526, 532,
+  546, 565, 606, 612, 624, 627, 631, 632, 645, 654, 662, 664, 703, 712, 723, 731, 732, 734, 743, 754];
+
+function initializeToneOptions(select) {
+  const groups = [['CTCSS', ctcss.map((tone) => [tone, `${(tone / 10).toFixed(1).replace('.', ',')} Hz`])]];
+  for (const [label, offset] of [['DCS · normalny', 1], ['DCS · odwrócony', 0x6A]]) {
+    groups.push([label, dcs.map((code, index) => [offset + index, `D${String(code).padStart(3, '0')}`])]);
+  }
+  select.add(new Option('Brak', '0'));
+  for (const [label, choices] of groups) {
+    const group = element('optgroup');
+    group.label = label;
+    for (const [value, text] of choices) group.append(new Option(text, value));
+    select.append(group);
+  }
+}
+
+function setSavedOption(select, value, label) {
+  select.querySelector('[data-saved]')?.remove();
+  if (!Array.from(select.options).some((option) => option.value === String(value))) {
+    const option = new Option(label, value);
+    option.dataset.saved = '';
+    select.add(option);
+  }
+  select.value = String(value);
+}
+
+function syncTxField() {
+  const show = editorDuplex.value === 'split';
+  get('edit-tx-field').hidden = !show;
+  get('edit-tx').required = show;
+  get('edit-tx-tone').disabled = editorDuplex.value === 'off';
+  get('edit-power').disabled = editorDuplex.value === 'off';
+}
+
+function setEditorDisabled() {
+  const unavailable = !editorBase || serialBusy;
+  get('editor-fields').disabled = unavailable;
+  get('editor-apply').disabled = unavailable;
+  get('editor-restore').disabled = unavailable || !programImage;
+  const channel = (programImage ?? editorBase)?.channels[Number(editorNumber.value)];
+  get('editor-remove').disabled = unavailable || !channel || channel.empty;
+}
+
+function renderEditorChannel() {
+  const channel = (programImage ?? editorBase)?.channels[Number(editorNumber.value)];
+  setEditorDisabled();
+  if (!channel) return;
+  const {record, empty} = channel;
+  const data = new DataView(record.buffer, record.byteOffset, record.byteLength);
+  get('edit-name').value = empty ? '' : channel.name;
+  get('edit-rx').value = !empty && channel.rx !== null ? showFrequency(channel.rx) : '';
+  editorDuplex.value = empty || channel.txOff ? 'off' : channel.tx === channel.rx ? 'same' : 'split';
+  get('edit-tx').value = !empty && channel.tx !== null ? showFrequency(channel.tx) : '';
+  get('edit-mode').value = empty ? 'NFM' : channel.mode;
+  get('edit-scan').checked = empty || channel.scan;
+  get('edit-busy').checked = !empty && Boolean(record[15] & 8);
+  const power = empty ? 1 : record[14] & 3;
+  setSavedOption(get('edit-power'), power, `Wartość z kopii (${power})`);
+  for (const [id, offset] of [['edit-rx-tone', 8], ['edit-tx-tone', 10]]) {
+    const value = empty ? 0 : data.getUint16(offset, true);
+    setSavedOption(get(id), value, value === 65535 ? 'Brak · wartość z kopii' : `Wartość z kopii (0x${hex(value, 4)})`);
+  }
+  syncTxField();
+}
+
+function refreshEditor(preferred = Number(editorNumber.value)) {
+  const source = programImage ?? editorBase;
+  editorNumber.replaceChildren(...(source?.channels ?? []).map((channel) =>
+    new Option(`${channel.number} · ${channel.empty ? 'Pusty' : channel.name || showFrequency(channel.rx) + ' MHz'}`, channel.number)));
+  editorNumber.value = String(preferred);
+  get('editor-source').textContent = source ? `Kopia robocza: ${source.name}.` : 'Otwórz obraz bazowy albo odczytaj konfigurację radia w zakładce „Kopie i porównanie”.';
+  if (programImage && editorBase?.description !== 'Dane demonstracyjne') {
+    attachDownload(editorDownload, backupFile(programImage.bytes), 'UV82-projekt.img');
+  } else {
+    releaseDownload(editorDownload);
+  }
+  renderEditorChannel();
+}
+
+function updateEditorBase() {
+  const source = liveBackup ?? loadedImages[0] ?? loadedImages[1];
+  if (editorBase === source) return;
+  if (!liveBackup && programImage) return;
+  editorBase = source;
+  programImage = null;
+  programRevision++;
+  get('program-file').value = '';
+  setRadioStatus('editor-status', '');
+  refreshEditor(source?.channels.find((channel) => !channel.empty)?.number ?? 0);
+  updateProgram();
+}
+
+function readEditorFrequency(id, previous) {
+  const entry = get(id).value.trim().replace(',', '.');
+  if (!/^\d{1,3}(?:\.\d{1,5})?$/.test(entry)) throw new Error('Wpisz częstotliwość w MHz z maksymalnie pięcioma cyframi po przecinku.');
+  const [whole, fraction = ''] = entry.split('.');
+  const frequency = Number(whole) * 1e6 + Number(fraction.padEnd(6, '0'));
+  if (frequency !== previous && !(frequency >= 130e6 && frequency <= 176e6) && !(frequency >= 400e6 && frequency <= 521e6)) {
+    throw new Error('Wybierz częstotliwość z zakresu 130–176 MHz albo 400–521 MHz obsługiwanego przez profil UV-82.');
+  }
+  return frequency;
+}
+
+function frequencyBytes(hz) {
+  const digits = String(hz / 10).padStart(8, '0');
+  return Uint8Array.from([6, 4, 2, 0], (offset) => Number.parseInt(digits.slice(offset, offset + 2), 16));
+}
+
+function recordFromEditor(channel) {
+  const label = get('edit-name').value.trimEnd();
+  if (!/^[\x20-\x7E]{0,7}$/.test(label)) throw new Error('Nazwa może mieć do 7 znaków ASCII. Zamień polskie znaki na ich odpowiedniki bez akcentów.');
+  const rx = readEditorFrequency('edit-rx', channel.rx);
+  const rxBytes = frequencyBytes(rx);
+  const record = channel.empty ? new Uint8Array(RECORD_SIZE) : channel.record.slice();
+  if (channel.empty) record[14] = 1;
+  record.set(rxBytes);
+  if (editorDuplex.value === 'off') {
+    if (!channel.txOff || channel.empty) record.fill(255, 4, 8);
+  } else if (editorDuplex.value === 'same') {
+    record.set(rxBytes, 4);
+  } else {
+    record.set(frequencyBytes(readEditorFrequency('edit-tx', channel.tx)), 4);
+  }
+  const data = new DataView(record.buffer);
+  data.setUint16(8, Number(get('edit-rx-tone').value), true);
+  if (editorDuplex.value !== 'off') {
+    data.setUint16(10, Number(get('edit-tx-tone').value), true);
+    record[14] = (record[14] & 0xFC) | Number(get('edit-power').value);
+  }
+  record[15] = (record[15] & ~0x4C) | (get('edit-mode').value === 'FM' ? 0x40 : 0) |
+    (get('edit-scan').checked ? 4 : 0) | (get('edit-busy').checked ? 8 : 0);
+  const name = channel.name === label ? channel.nameBytes : new Uint8Array(7).fill(255);
+  if (name !== channel.nameBytes) name.set(new TextEncoder().encode(label));
+  return {record, name};
+}
+
+function saveEditorChannel(action) {
+  if (serialBusy || !editorBase) return;
+  const working = programImage ?? editorBase;
+  const index = Number(editorNumber.value);
+  const channel = working.channels[index];
+  try {
+    let update;
+    if (action === 'restore') {
+      const original = editorBase.channels[index];
+      update = {record: original.record, name: original.nameBytes};
+    } else if (action === 'remove') {
+      update = {record: new Uint8Array(16).fill(255), name: new Uint8Array(7).fill(255)};
+    } else {
+      update = recordFromEditor(channel);
+    }
+    const bytes = working.bytes.slice();
+    bytes.set(update.record, channel.offset);
+    bytes.set(update.name, channel.nameOffset);
+    programRevision++;
+    get('program-file').value = '';
+    programImage = buildImage(bytes, 'Projekt UV-82', 'Edytor kanałów');
+    setRadioStatus('editor-status', `Kanał ${index} ${action === 'restore' ? 'przywrócony z kopii bazowej' : action === 'remove' ? 'opróżniony w projekcie' : 'zapisany w projekcie'}.`);
+    setRadioStatus('program-status', '');
+    refreshEditor(index);
+    updateProgram();
+  } catch (error) {
+    setRadioStatus('editor-status', error.message, true);
+  }
+}
+
+initializeToneOptions(get('edit-rx-tone'));
+initializeToneOptions(get('edit-tx-tone'));
+editorDuplex.addEventListener('change', syncTxField);
+editorNumber.addEventListener('change', () => {
+  setRadioStatus('editor-status', '');
+  renderEditorChannel();
+});
+get('channel-editor').addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveEditorChannel('apply');
+});
+get('editor-restore').addEventListener('click', () => saveEditorChannel('restore'));
+get('editor-remove').addEventListener('click', () => saveEditorChannel('remove'));
 
 function setRadioStatus(id, message, error = false) {
   get(id).textContent = message;
@@ -823,12 +1074,14 @@ function setRadioStatus(id, message, error = false) {
 function updateProgram() {
   get('serial-read').disabled = serialBusy || !('serial' in navigator);
   get('serial-write').disabled = true;
+  get('program-file').disabled = serialBusy;
+  setEditorDisabled();
   if (!liveBackup || !serialPort) {
     setRadioStatus('program-summary', 'Do zapisu potrzebna jest świeża kopia konfiguracji odczytana z radia przez USB.');
     return [];
   }
   if (!programImage) {
-    setRadioStatus('program-summary', 'Wybierz obraz .img po edycji kanałów.');
+    setRadioStatus('program-summary', 'Zapisz co najmniej jeden kanał w projekcie lub zaimportuj gotowy plik .img.');
     return [];
   }
   try {
@@ -877,18 +1130,24 @@ get('serial-read').addEventListener('click', async () => {
 get('program-file').addEventListener('change', async (event) => {
   const [file] = event.target.files;
   const revision = ++programRevision;
-  programImage = null;
-  updateProgram();
   setRadioStatus('program-status', '');
   if (!file) return;
   try {
     if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) throw new Error('Wybierz plik .img.');
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (revision !== programRevision) return;
-    programImage = parseImage(bytes, file.name);
+    const imported = parseImage(bytes, file.name);
+    if (liveBackup) channelPlan(liveBackup, imported);
+    if (!liveBackup) editorBase = imported;
+    programImage = imported;
+    refreshEditor(imported.channels.find((channel) => !channel.empty)?.number ?? 0);
+    setRadioStatus('editor-status', 'Obraz wczytany do edytora.');
     updateProgram();
   } catch (error) {
-    if (revision === programRevision) setRadioStatus('program-status', error.message, true);
+    if (revision === programRevision) {
+      setRadioStatus('program-status', error.message, true);
+      event.target.value = '';
+    }
   }
 });
 
@@ -1100,6 +1359,145 @@ if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder !== 'function'
   setAudioBusy(true);
   setRadioStatus('audio-status', 'Nagrywanie wymaga przeglądarki z dostępem do wejścia audio.');
 }
+
+const tooltip = get('control-tooltip');
+let hoveredControl = null;
+let focusedControl = null;
+let describedControl = null;
+let dismissedControl = null;
+let insideTooltip = false;
+let tipTimer;
+
+function closeTooltip() {
+  clearTimeout(tipTimer);
+  if (describedControl) {
+    const ids = (describedControl.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== tooltip.id);
+    if (ids.length) describedControl.setAttribute('aria-describedby', ids.join(' '));
+    else describedControl.removeAttribute('aria-describedby');
+  }
+  tooltip.hidden = true;
+  describedControl = null;
+  insideTooltip = false;
+}
+
+function positionTooltip() {
+  if (!describedControl?.getClientRects().length) {
+    closeTooltip();
+    return;
+  }
+  const control = describedControl.getBoundingClientRect();
+  if (control.bottom <= 0 || control.top >= innerHeight || control.right <= 0 || control.left >= innerWidth) {
+    closeTooltip();
+    return;
+  }
+  const {offsetWidth: width, offsetHeight: height} = tooltip;
+  const x = Math.max(12, Math.min(control.left + (control.width - width) / 2, innerWidth - width - 12));
+  const y = control.top >= height + 12 ? control.top - height - 5 : Math.min(control.bottom + 5, innerHeight - height - 7);
+  tooltip.style.left = `${x}px`;
+  tooltip.style.top = `${y}px`;
+}
+
+function updateTooltip(immediate = false) {
+  clearTimeout(tipTimer);
+  const candidate = [hoveredControl, focusedControl].find((item) => item?.isConnected && item !== dismissedControl);
+  if (insideTooltip && !hoveredControl) return;
+  if (candidate && candidate === describedControl) return;
+  if (!candidate) {
+    tipTimer = setTimeout(closeTooltip, 170);
+    return;
+  }
+  closeTooltip();
+  tipTimer = setTimeout(() => {
+    if (!candidate.getClientRects().length || candidate === dismissedControl) return;
+    describedControl = candidate;
+    tooltip.textContent = candidate.dataset.tip;
+    const describedBy = candidate.getAttribute('aria-describedby');
+    candidate.setAttribute('aria-describedby', describedBy ? `${describedBy} ${tooltip.id}` : tooltip.id);
+    tooltip.hidden = false;
+    positionTooltip();
+  }, immediate ? 0 : 280);
+}
+
+function tipTrigger(node) {
+  return node instanceof Element ? node.closest('[data-tip]') : null;
+}
+
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType === 'touch') return;
+  if (tooltip.contains(event.target)) {
+    insideTooltip = true;
+    clearTimeout(tipTimer);
+    return;
+  }
+  const target = tipTrigger(event.target);
+  if (!target || target === tipTrigger(event.relatedTarget)) return;
+  if (dismissedControl === target && focusedControl !== target) dismissedControl = null;
+  hoveredControl = target;
+  updateTooltip();
+});
+
+document.addEventListener('pointerout', (event) => {
+  if (event.pointerType === 'touch') return;
+  if (tooltip.contains(event.target) && !tooltip.contains(event.relatedTarget)) insideTooltip = false;
+  const target = tipTrigger(event.target);
+  if (target && target === tipTrigger(event.relatedTarget)) return;
+  if (target && target === hoveredControl) hoveredControl = null;
+  if (target || tooltip.contains(event.target)) updateTooltip();
+});
+
+document.addEventListener('focusin', (event) => {
+  const target = tipTrigger(event.target);
+  if (target && target.matches(':focus-visible')) {
+    if (dismissedControl === target && hoveredControl !== target) dismissedControl = null;
+    focusedControl = target;
+    updateTooltip(true);
+  }
+});
+
+document.addEventListener('focusout', (event) => {
+  if (focusedControl === tipTrigger(event.target) && focusedControl) {
+    focusedControl = null;
+    updateTooltip();
+  }
+});
+
+document.addEventListener('pointerdown', (event) => {
+  const target = tipTrigger(event.target);
+  if (!target) return;
+  dismissedControl = target;
+  closeTooltip();
+});
+
+function setHelp(button, expanded) {
+  button.setAttribute('aria-expanded', String(expanded));
+  get(button.getAttribute('aria-controls')).hidden = !expanded;
+}
+
+document.querySelectorAll('.help-button').forEach((button) => {
+  button.addEventListener('click', () => {
+    closeTooltip();
+    setHelp(button, button.getAttribute('aria-expanded') !== 'true');
+  });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (describedControl || hoveredControl || focusedControl) {
+    dismissedControl = describedControl || hoveredControl || focusedControl;
+    closeTooltip();
+  }
+  const helpButton = event.target instanceof Element ? event.target.closest('.help-button[aria-expanded=true]') : null;
+  const helpPanel = event.target instanceof Element ? event.target.closest('.help-panel') : null;
+  const toggle = helpButton ?? (helpPanel && document.querySelector(`.help-button[aria-controls="${helpPanel.id}"]`));
+  if (toggle) {
+    event.preventDefault();
+    setHelp(toggle, false);
+    toggle.focus();
+  }
+});
+
+window.addEventListener('resize', () => { if (describedControl) positionTooltip(); });
+window.addEventListener('scroll', () => { if (describedControl) positionTooltip(); }, true);
 
 get('demo').click();
 </script>
