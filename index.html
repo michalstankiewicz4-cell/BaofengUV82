@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Laboratorium UV‑82</title>
+<style>
+  :root { color-scheme: dark; --bg: #10191c; --panel: #182529; --edge: #34494e; --muted: #acc0c0; --text: #eef5f2; --mint: #ade4c4; --amber: #ffce80; --rose: #ffc3b5; font: 16px/1.5 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  main { width: min(1120px, 100%); margin: auto; padding: 38px 26px 52px; }
+  header { border-top: 3px solid var(--mint); padding-top: 23px; margin-bottom: 24px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; letter-spacing: -.055em; }
+  h2 { font-size: 1.18rem; letter-spacing: -.02em; }
+  h3 { font-size: 1rem; }
+  header p { color: var(--muted); margin-top: 10px; }
+  .files, .details, .bytes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card { padding: 17px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; min-width: 0; }
+  section.card { margin-top: 14px; }
+  .bar, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+  .bar { margin: 13px 0 0; }
+  .legend { margin-top: 9px; color: var(--muted); font-size: .86rem; }
+  .legend span::before { content: ''; display: inline-block; vertical-align: 1px; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--legend-color); }
+  button, input::file-selector-button { font: inherit; color: var(--text); background: #23373d; border: 1px solid #536a70; border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+  button:hover, input::file-selector-button:hover { border-color: var(--mint); }
+  :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  input[type=file] { display: block; font: inherit; color: var(--muted); width: 100%; margin-top: 8px; }
+  input::file-selector-button { margin-right: 8px; }
+  .muted, .meta { color: var(--muted); }
+  .meta { margin-top: 8px; font-size: .9rem; overflow-wrap: anywhere; }
+  .error { color: var(--rose); }
+  .grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
+  .slot { padding: 0; min-height: 33px; border-radius: 5px; font-size: .76rem; font-variant-numeric: tabular-nums; background: #202e32; color: #b0c1c3; border-color: #3a4e52; }
+  .slot.present { background: #243f37; color: var(--mint); border-color: #577f6d; }
+  .slot.changed { background: #4a3b24; color: var(--amber); border-color: #997747; }
+  .slot.added { background: #294d3f; color: var(--mint); border-color: #7bac91; }
+  .slot.removed { background: #4a3130; color: var(--rose); border-color: #9e6d65; }
+  .slot[aria-pressed=true] { outline: 2px solid white; outline-offset: 0; }
+  .slot:focus-visible { outline: 2px solid white; outline-offset: 2px; z-index: 1; }
+  .details, .bytes { margin-top: 12px; }
+  .record { padding: 12px 13px; border: 1px solid var(--edge); border-radius: 8px; }
+  dl { display: grid; grid-template-columns: minmax(100px, 1fr) 1.35fr; gap: 4px 12px; margin: 8px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code, .frequency { font: .9rem/1.55 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .byte-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+  .byte-row span { padding: 0 2px; border-radius: 2px; }
+  .diff-byte { color: var(--amber); background: #514124; }
+  details { margin-top: 13px; }
+  summary { color: var(--mint); cursor: pointer; }
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th, td { padding: 5px 10px; border-bottom: 1px solid var(--edge); text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  td button { min-width: 42px; }
+  footer { margin-top: 18px; color: var(--muted); font-size: .9rem; }
+  a { color: var(--mint); }
+  @media (max-width: 650px) {
+    main { padding: 22px 14px 36px; }
+    .files, .details, .bytes { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+</style>
+<main>
+  <header>
+    <h1>Laboratorium UV‑82</h1>
+    <p>Odczytaj pamięć kanałów z obrazu .img i zobacz, które bajty zmieniły się między kopiami.</p>
+  </header>
+
+  <div class="files">
+    <div class="card">
+      <h2><label for="file-a">Obraz bazowy</label></h2>
+      <input id="file-a" type="file" accept=".img" aria-describedby="meta-a">
+      <p class="meta" id="meta-a" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2><label for="file-b">Obraz porównawczy</label></h2>
+      <input id="file-b" type="file" accept=".img" aria-describedby="meta-b">
+      <p class="meta" id="meta-b" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="demo" type="button">Wczytaj demonstrację</button>
+    <button id="clear" type="button">Wyczyść obrazy</button>
+    <span class="muted">Pliki .img są odczytywane lokalnie</span>
+  </div>
+
+  <div id="results" hidden>
+    <section class="card" aria-labelledby="map-title">
+      <h2 id="map-title">Mapa pamięci kanałów</h2>
+      <p id="overview" class="meta" aria-live="polite"></p>
+      <div id="legend" class="legend"></div>
+      <div id="slots" class="grid" role="group" aria-label="Kanały od 0 do 127"></div>
+    </section>
+
+    <section class="card" id="channel" aria-labelledby="channel-title">
+      <h2 id="channel-title" tabindex="-1"></h2>
+      <div id="channel-details" class="details"></div>
+      <details id="raw"><summary>Bajty rekordu i nazwy</summary><div id="raw-bytes" class="bytes"></div></details>
+    </section>
+
+    <section class="card" aria-labelledby="info-title">
+      <h2 id="info-title">Tekst startowy i identyfikator firmware</h2>
+      <div id="image-info" class="details"></div>
+    </section>
+
+    <section class="card" aria-labelledby="list-title">
+      <h2 id="list-title">Zapisane kanały</h2>
+      <p class="meta" id="list-description" hidden>Tabela pokazuje wartości z obrazu porównawczego. Dla usuniętych kanałów pokazuje obraz bazowy.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="list-title">
+        <table>
+          <thead><tr><th scope="col">Kanał</th><th scope="col">Nazwa</th><th scope="col">RX [MHz]</th><th scope="col">TX [MHz]</th><th scope="col">Tryb</th><th scope="col">Skan</th><th scope="col">Porównanie</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Format pliku dla modelu Baofeng UV‑82. Wartość TX pochodzi z rekordu kanału. Narzędzie obejmuje rekordy kanałów oraz teksty startowe i identyfikator firmware.
+    <a href="https://github.com/michalstankiewicz4-cell/BaofengUV82">Kod źródłowy</a>
+  </footer>
+</main>
+
+<script>
+'use strict';
+
+const CHANNEL_COUNT = 128;
+const RECORD_SIZE = 16;
+const CHANNELS_START = 0x0008;
+const NAMES_START = 0x1008;
+const STARTUP_TEXT = 0x1828;
+const FIRMWARE_TEXT = 0x1838;
+const IMAGE_SIZES = [0x1808, 0x1948, 0x1950];
+const METADATA_MARKER = new Uint8Array([0, 255, 99, 104, 105, 114, 112, 238, 105, 109, 103, 0, 1]);
+const LEGACY_FIRMWARE = ['US2S2', 'B82S', 'BF82', 'N82-2', 'N822'];
+const ascii = new TextDecoder();
+
+function displayText(bytes) {
+  return Array.from(bytes, (byte) => byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ' ').join('').trimEnd();
+}
+
+function textPair(bytes, offset) {
+  if (bytes.length < offset + 14) return 'Brak sekcji w obrazie';
+  const first = displayText(bytes.subarray(offset, offset + 7));
+  const second = displayText(bytes.subarray(offset + 7, offset + 14));
+  return first || second ? `${first || '—'} / ${second || '—'}` : '—';
+}
+
+function frequencyHz(bcd) {
+  let value = 0;
+  for (let index = bcd.length - 1; index >= 0; index--) {
+    const tens = bcd[index] >> 4;
+    const units = bcd[index] & 15;
+    if (tens > 9 || units > 9) return null;
+    value = value * 100 + tens * 10 + units;
+  }
+  return value > 0 ? value * 10 : null;
+}
+
+function readChannel(bytes, number) {
+  const offset = CHANNELS_START + number * RECORD_SIZE;
+  const nameOffset = NAMES_START + number * RECORD_SIZE;
+  const record = bytes.subarray(offset, offset + RECORD_SIZE);
+  const name = bytes.subarray(nameOffset, nameOffset + 7);
+  const txBytes = record.subarray(4, 8);
+  return {
+    number, offset, nameOffset, record, nameBytes: name,
+    empty: record[0] === 255,
+    name: displayText(name),
+    rx: frequencyHz(record.subarray(0, 4)),
+    tx: frequencyHz(txBytes),
+    txOff: txBytes.every((byte) => byte === 255) || txBytes.every((byte) => byte === 0),
+    mode: record[15] & 0x40 ? 'FM' : 'NFM',
+    scan: Boolean(record[15] & 0x04),
+  };
+}
+
+function buildImage(bytes, name, description) {
+  return {
+    name, description,
+    channels: Array.from({length: CHANNEL_COUNT}, (_, number) => readChannel(bytes, number)),
+    startup: textPair(bytes, STARTUP_TEXT),
+    firmware: textPair(bytes, FIRMWARE_TEXT),
+  };
+}
+
+function parseImage(bytes, name) {
+  const size = IMAGE_SIZES.find((offset) => METADATA_MARKER.every((byte, index) => bytes[offset + index] === byte));
+  if (size !== undefined) {
+    let metadata;
+    try {
+      const base64 = ascii.decode(bytes.subarray(size + METADATA_MARKER.length));
+      const json = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      metadata = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(json));
+    } catch {
+      throw new Error('Metadane obrazu są uszkodzone. Użyj innej kopii.');
+    }
+    if (metadata?.vendor !== 'Baofeng' || metadata?.model !== 'UV-82') {
+      throw new Error('Wybierz obraz Baofeng UV-82.');
+    }
+    return buildImage(bytes.subarray(0, size), name, 'Baofeng UV‑82 · metadane obrazu');
+  }
+
+  const firmware = displayText(bytes.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14));
+  const legacyTag = displayText(bytes.subarray(0x1948, 0x1950)).trim();
+  if ((bytes.length === 0x1948 && LEGACY_FIRMWARE.some((tag) => firmware.includes(tag))) ||
+      (bytes.length === 0x1950 && legacyTag === 'UV-82')) {
+    return buildImage(bytes, name, 'Starszy obraz UV‑82 · rozpoznany po identyfikatorze');
+  }
+  throw new Error('Nie rozpoznano obrazu UV-82. Sprawdź, czy kopia pochodzi z tego modelu.');
+}
+
+function demoImage(changed) {
+  const bytes = new Uint8Array(0x1948).fill(255);
+  // Four-byte frequencies have the least significant digit pair first.
+  const vhf = [0x00, 0x00, 0x55, 0x14];
+  const uhf = [0x50, 0x06, 0x61, 0x44];
+  const aux = [0x00, 0x00, 0x45, 0x43];
+  const channels = changed
+    ? [[2, 'VHF', vhf, 0x44], [11, 'UHF RX', uhf, 0x00], [95, 'AUX', aux, 0x04]]
+    : [[2, 'VHF', vhf, 0x44], [11, 'UHF', uhf, 0x04], [42, 'AUX', aux, 0x04]];
+  const encoder = new TextEncoder();
+  for (const [number, label, frequency, flags] of channels) {
+    const offset = CHANNELS_START + number * RECORD_SIZE;
+    bytes.fill(0, offset + 8, offset + RECORD_SIZE);
+    bytes.set(frequency, offset);
+    bytes[offset + 15] = flags;
+    bytes.set(encoder.encode(label), NAMES_START + number * RECORD_SIZE);
+  }
+  bytes.set(encoder.encode(changed ? 'RX LAB' : 'BAOFENG'), STARTUP_TEXT);
+  if (changed) bytes.set(encoder.encode('UV-82'), STARTUP_TEXT + 7);
+  bytes.set(encoder.encode('DEMO'), FIRMWARE_TEXT);
+  return buildImage(bytes, changed ? 'Demo B' : 'Demo A', 'Dane demonstracyjne');
+}
+
+function slotStatus(before, after) {
+  if (!before || !after) return (before ?? after).empty ? 'empty' : 'present';
+  if (before.empty && after.empty) return 'empty';
+  if (before.empty) return 'added';
+  if (after.empty) return 'removed';
+  if (before.record.some((byte, index) => byte !== after.record[index]) ||
+      before.nameBytes.some((byte, index) => byte !== after.nameBytes[index])) return 'changed';
+  return 'present';
+}
+
+const get = (id) => document.getElementById(id);
+const fileInputs = [get('file-a'), get('file-b')];
+const fileStatus = [get('meta-a'), get('meta-b')];
+const imageLabels = ['Obraz bazowy', 'Obraz porównawczy'];
+const loadedImages = [null, null];
+const errors = ['', ''];
+const revisions = [0, 0];
+let selected = 0;
+
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+function activeImages() {
+  return loadedImages.flatMap((image, index) => image ? [{image, label: imageLabels[index]}] : []);
+}
+
+function showFrequency(hz) {
+  return hz === null ? 'Nieczytelna' : (hz / 1e6).toFixed(5).replace('.', ',');
+}
+
+function showTx(channel) {
+  return channel.txOff ? 'Wył.' : showFrequency(channel.tx);
+}
+
+function descriptions(entries) {
+  const list = element('dl');
+  for (const [term, value] of entries) list.append(element('dt', term), element('dd', value));
+  return list;
+}
+
+function pane(label) {
+  const container = element('div');
+  container.className = 'record';
+  container.append(element('h3', label));
+  return container;
+}
+
+function hex(value, width) {
+  return value.toString(16).toUpperCase().padStart(width, '0');
+}
+
+function byteLine(bytes, other) {
+  const line = element('code');
+  line.className = 'byte-row';
+  bytes.forEach((byte, index) => {
+    const value = element('span', hex(byte, 2));
+    if (other && byte !== other[index]) value.className = 'diff-byte';
+    line.append(value);
+  });
+  return line;
+}
+
+function paintChannel() {
+  const images = activeImages();
+  get('channel-title').textContent = `Kanał ${selected}`;
+  get('channel-details').replaceChildren();
+  get('raw-bytes').replaceChildren();
+  images.forEach(({image, label}, index) => {
+    const channel = image.channels[selected];
+    const detail = pane(label);
+    if (channel.empty) {
+      detail.append(element('p', 'Pusty kanał'));
+    } else {
+      detail.append(descriptions([
+        ['Nazwa', channel.name || '—'], ['RX [MHz]', showFrequency(channel.rx)],
+        ['TX [MHz]', showTx(channel)], ['Tryb', channel.mode],
+        ['Skanowanie', channel.scan ? 'Uwzględniony' : 'Pomijany'],
+      ]));
+    }
+    get('channel-details').append(detail);
+
+    const other = images[1 - index]?.image.channels[selected];
+    const raw = pane(label);
+    raw.append(element('p', `Rekord · 0x${hex(channel.offset, 4)}`), byteLine(channel.record, other?.record),
+      element('p', `Nazwa · 0x${hex(channel.nameOffset, 4)}`), byteLine(channel.nameBytes, other?.nameBytes));
+    get('raw-bytes').append(raw);
+  });
+}
+
+function selectSlot(number, focusDetails = false) {
+  const previous = get('slots').children[selected];
+  previous.setAttribute('aria-pressed', 'false');
+  previous.tabIndex = -1;
+  selected = number;
+  const current = get('slots').children[selected];
+  current.setAttribute('aria-pressed', 'true');
+  current.tabIndex = 0;
+  paintChannel();
+  if (focusDetails) get('channel-title').focus();
+}
+
+function paint() {
+  const images = activeImages();
+  loadedImages.forEach((image, index) => {
+    fileStatus[index].textContent = errors[index] || (image ? `${image.name} · ${image.description}` : 'Wybierz obraz .img');
+    fileStatus[index].classList.toggle('error', Boolean(errors[index]));
+  });
+  get('results').hidden = images.length === 0;
+  if (!images.length) return;
+
+  const comparing = images.length === 2;
+  get('list-description').hidden = !comparing;
+  const states = {
+    present: [comparing ? 'Bez zmian' : 'Zapisany', '#ade4c4'],
+    changed: ['Zmieniony', '#ffce80'],
+    added: ['Dodany', '#74b998'],
+    removed: ['Usunięty', '#ffc3b5'],
+    empty: ['Pusty', '#687e83'],
+  };
+  const overview = images.map(({image, label}) => `${label} — ${image.channels.filter((channel) => !channel.empty).length} / ${CHANNEL_COUNT} zapisanych`);
+  const slots = document.createDocumentFragment();
+  const rows = document.createDocumentFragment();
+  const counts = {changed: 0, added: 0, removed: 0};
+  for (let number = 0; number < CHANNEL_COUNT; number++) {
+    const [before, after] = images.map(({image}) => image.channels[number]);
+    const state = slotStatus(before, after);
+    if (state in counts) counts[state]++;
+    const slot = element('button', number);
+    slot.type = 'button';
+    slot.className = `slot ${state}`;
+    slot.setAttribute('aria-label', `Kanał ${number} · ${states[state][0]}`);
+    slot.setAttribute('aria-pressed', String(number === selected));
+    slot.tabIndex = number === selected ? 0 : -1;
+    slot.title = states[state][0];
+    slot.addEventListener('click', () => selectSlot(number));
+    slots.append(slot);
+
+    if (state === 'empty') continue;
+    const row = element('tr');
+    const button = element('button', number);
+    button.type = 'button';
+    button.setAttribute('aria-label', `Pokaż kanał ${number}`);
+    button.addEventListener('click', () => selectSlot(number, true));
+    const key = element('td');
+    key.append(button);
+    row.append(key);
+    const memory = after && !after.empty ? after : before;
+    const values = [memory.name || '—', showFrequency(memory.rx), showTx(memory), memory.mode,
+      memory.scan ? 'Tak' : 'Pomijany', comparing ? states[state][0] : '—'];
+    for (const value of values) row.append(element('td', value));
+    row.children[2].className = row.children[3].className = 'frequency';
+    rows.append(row);
+  }
+  if (!rows.childElementCount) {
+    const row = element('tr');
+    const cell = element('td', 'Pamięć kanałów jest pusta.');
+    cell.colSpan = 7;
+    row.append(cell);
+    rows.append(row);
+  }
+
+  get('legend').replaceChildren(...Object.entries(states).filter(([state]) => comparing || state === 'empty' || state === 'present')
+    .map(([, [label, color]]) => {
+      const item = element('span', label);
+      item.style.setProperty('--legend-color', color);
+      return item;
+    }));
+  if (comparing) overview.push(`Zmienione ${counts.changed} · Dodane ${counts.added} · Usunięte ${counts.removed}`);
+  get('overview').textContent = overview.join('  |  ');
+  get('slots').replaceChildren(slots);
+  get('rows').replaceChildren(rows);
+
+  get('image-info').replaceChildren(...images.map(({image, label}) => {
+    const detail = pane(label);
+    detail.append(descriptions([['Tekst startowy', image.startup], ['Firmware', image.firmware]]));
+    return detail;
+  }));
+  paintChannel();
+}
+
+function resetFiles(keepInput = null) {
+  fileInputs.forEach((input, index) => {
+    revisions[index]++;
+    if (input !== keepInput) input.value = '';
+    loadedImages[index] = null;
+    errors[index] = '';
+  });
+  selected = 0;
+}
+
+fileInputs.forEach((input, index) => {
+  input.addEventListener('change', async () => {
+    const [file] = input.files;
+    if (!file) return;
+    if (loadedImages.some((image) => image?.description === 'Dane demonstracyjne')) resetFiles(input);
+    const revision = ++revisions[index];
+    loadedImages[index] = null;
+    errors[index] = '';
+    try {
+      if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
+        throw new Error('Wybierz plik .img z kopią Baofeng UV-82.');
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (revision !== revisions[index]) return;
+      loadedImages[index] = parseImage(bytes, file.name);
+      if (activeImages().length === 1) selected = loadedImages[index].channels.find((item) => !item.empty)?.number ?? 0;
+    } catch (error) {
+      if (revision !== revisions[index]) return;
+      errors[index] = error.message || 'Nie udało się odczytać obrazu.';
+      input.value = '';
+    }
+    paint();
+  });
+});
+
+get('slots').addEventListener('keydown', (event) => {
+  const columns = getComputedStyle(get('slots')).gridTemplateColumns.split(' ').length;
+  const steps = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns};
+  let next = selected;
+  if (Object.hasOwn(steps, event.key)) next = selected + steps[event.key];
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = CHANNEL_COUNT - 1;
+  else return;
+  event.preventDefault();
+  selectSlot(Math.max(0, Math.min(next, CHANNEL_COUNT - 1)));
+  get('slots').children[selected].focus();
+});
+
+get('demo').addEventListener('click', () => {
+  resetFiles();
+  loadedImages[0] = demoImage(false);
+  loadedImages[1] = demoImage(true);
+  selected = 11;
+  paint();
+});
+get('clear').addEventListener('click', () => {
+  resetFiles();
+  paint();
+});
+get('demo').click();
+</script>
+</html>
