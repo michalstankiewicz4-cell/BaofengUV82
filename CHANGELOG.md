@@ -1,5 +1,10 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.2.0
+
+- Dodano trzy zakładki, odczyt i zapis kanałów przez Web Serial oraz eksport kopii `.img`.
+- Dodano identyfikację firmware, symulator panelu i lokalne nagrywanie odsłuchu.
+
 ## 1.1.0
 
 - Dodano widoczny numer wersji, mapę witryny i metadane dla wyszukiwarek.

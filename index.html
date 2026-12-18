@@ -2,7 +2,7 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>Baofeng UV-82 – porównywarka obrazów .img</title>
 <meta name="description" content="Otwórz i porównaj kopie pamięci Baofeng UV-82. Sprawdź częstotliwości RX i TX, nazwy kanałów, ustawienia skanowania i różnice bajt po bajcie.">
 <link rel="canonical" href="https://michalstankiewicz4-cell.github.io/BaofengUV82/">
@@ -91,18 +91,54 @@
   td button { min-width: 42px; }
   footer { margin-top: 18px; color: var(--muted); font-size: .9rem; }
   a { color: var(--mint); }
+  [hidden] { display: none !important; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+  .tabs button { padding: 8px 13px; }
+  .tabs [aria-selected=true] { background: var(--mint); color: #172521; border-color: var(--mint); font-weight: 650; }
+  .primary { background: var(--mint); color: #172521; font-weight: 650; }
+  button:disabled { cursor: default; opacity: .53; }
+  .serial { margin-bottom: 14px; }
+  .serial progress { width: min(320px, 100%); accent-color: var(--mint); vertical-align: middle; }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .radio { margin-top: 15px; border: 1px solid #576463; background: #111a1b; padding: 15px; border-radius: 17px; }
+  .radio-screen { padding: 12px; border-radius: 8px; background: #b8d5a5; color: #213725; font: 1.12rem/1.5 ui-monospace, Consolas, monospace; min-height: 108px; white-space: pre; }
+  .radio-screen[data-off=true] { background: #3a4339; color: #bbc9b8; }
+  .radio-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .radio-buttons button { padding: 5px 2px; }
+  .form-label { display: block; margin-top: 12px; }
+  select { display: block; max-width: 100%; color: var(--text); background: #23373d; border: 1px solid #536a70; border-radius: 7px; padding: 6px 9px; font: inherit; margin-top: 4px; }
+  audio { width: 100%; margin-top: 12px; }
   @media (max-width: 650px) {
     main { padding: 22px 14px 36px; }
     .files, .details, .bytes { grid-template-columns: 1fr; }
+    .workbench { grid-template-columns: 1fr; }
     .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   }
 </style>
 <main>
   <header>
     <h1>Laboratorium UV‑82</h1>
-    <p class="version">Wersja 1.1.0</p>
+    <p class="version">Wersja 1.2.0</p>
     <p>Otwórz kopię pamięci Baofeng UV-82, aby zobaczyć kanały, częstotliwości i ustawienia skanowania. Wczytaj dwa obrazy, aby porównać je bajt po bajcie.</p>
   </header>
+
+  <nav class="tabs" role="tablist" aria-label="Narzędzia radia">
+    <button id="tab-backup" type="button" role="tab" aria-selected="true" aria-controls="backup-panel">Kopie i porównanie</button>
+    <button id="tab-program" type="button" role="tab" aria-selected="false" aria-controls="program-panel" tabindex="-1">Programowanie kanałów</button>
+    <button id="tab-workshop" type="button" role="tab" aria-selected="false" aria-controls="workshop-panel" tabindex="-1">Warsztat radiowy</button>
+  </nav>
+
+  <div id="backup-panel" role="tabpanel" aria-labelledby="tab-backup">
+  <section class="card serial" aria-labelledby="usb-title">
+    <h2 id="usb-title">Kopia konfiguracji z radia</h2>
+    <p class="meta">Podłącz wyłączone radio kablem USB–K1, włącz je i wybierz port COM. W przeglądarce użyj Chrome lub Edge na komputerze.</p>
+    <div class="bar">
+      <button id="serial-read" class="primary" type="button">Odczytaj UV-82 przez USB</button>
+      <a id="backup-save" hidden>Pobierz kopię .img</a>
+      <progress id="serial-progress" aria-label="Postęp komunikacji z radiem" hidden></progress>
+    </div>
+    <p id="serial-status" class="meta" role="status">Kopia obejmuje kanały, ustawienia i identyfikator firmware.</p>
+  </section>
 
   <div class="files">
     <div class="card">
@@ -158,6 +194,62 @@
     <p>Podłącz radio kablem USB do programowania. Odczytaj konfigurację i zapisz ją jako plik <code>.img</code> i otwórz go w Laboratorium.</p>
     <p>Do porównania możesz zmienić nazwę jednego kanału, zapisać osobną kopię i otworzyć oba pliki na tej stronie.</p>
   </section>
+  </div>
+
+  <div id="program-panel" role="tabpanel" aria-labelledby="tab-program" hidden>
+    <section class="card instructions" aria-labelledby="program-title">
+      <h2 id="program-title">Zapisz kanały do swojego UV-82</h2>
+      <p>Zrób kopię przez USB w zakładce „Kopie i porównanie”. Zmień kanały, zapisz osobny plik i wybierz go tutaj. Zapis obejmuje rekordy zmienionych kanałów i ich nazwy.</p>
+      <label class="form-label" for="program-file">Zmodyfikowana kopia .img</label>
+      <input id="program-file" type="file" accept=".img">
+      <p id="program-summary" class="meta" role="status"></p>
+      <div class="bar"><button id="serial-write" class="primary" type="button" disabled>Zapisz zmienione kanały</button></div>
+      <p id="program-status" class="meta" role="status"></p>
+    </section>
+    <section class="card instructions" aria-labelledby="firmware-title">
+      <h2 id="firmware-title">Firmware radia</h2>
+      <p id="firmware-status">Identyfikator pojawi się po odczycie radia przez USB.</p>
+      <p>W klasycznym UV-82 pamięć programu mikrokontrolera jest programowana fabrycznie jeden raz. Złącze USB–K1 daje dostęp do konfiguracji radia. Pełny odczyt kodu firmware’u i instalowanie zestawów funkcji przez to złącze są niedostępne.</p>
+      <p><a href="https://www.miklor.com/UV5R/UV5R-FAQ.php">Dokumentacja firmware UV-82</a></p>
+    </section>
+  </div>
+
+  <div id="workshop-panel" role="tabpanel" aria-labelledby="tab-workshop" hidden>
+    <div class="workbench">
+      <section class="card instructions" aria-labelledby="sim-title">
+        <h2 id="sim-title">Symulator panelu UV-82</h2>
+        <p>Poruszaj się po kanałach A i B, przełącz widok i uruchom skanowanie. Symulator używa kopii bazowej lub kanałów demonstracyjnych.</p>
+        <div class="radio">
+          <div class="radio-screen" id="sim-screen" role="status" aria-label="Ekran symulatora"></div>
+          <div class="radio-buttons" id="sim-buttons">
+            <button type="button" data-action="power">Zasilanie</button>
+            <button type="button" data-action="display">Kanał / MHz</button>
+            <button type="button" data-action="line">A / B</button>
+            <button type="button" data-action="prev" aria-label="Poprzedni kanał">▼</button>
+            <button type="button" data-action="next" aria-label="Następny kanał">▲</button>
+            <button type="button" data-action="scan" aria-pressed="false">Skanuj</button>
+            <button type="button" data-action="menu">MENU</button>
+            <button type="button" data-action="exit">EXIT</button>
+            <button type="button" data-action="ptt">PTT · demo</button>
+          </div>
+        </div>
+      </section>
+      <section class="card instructions" aria-labelledby="audio-title">
+        <h2 id="audio-title">Nagrywanie odsłuchu</h2>
+        <p>Podaj dźwięk z wyjścia słuchawkowego radia na wejście audio komputera. Możesz też nagrać głośnik radia mikrofonem. Nagranie zostaje w przeglądarce do pobrania.</p>
+        <label class="form-label" for="audio-input">Wejście audio</label>
+        <select id="audio-input"><option value="">Domyślne wejście systemowe</option></select>
+        <div class="bar">
+          <button id="audio-refresh" type="button">Odśwież wejścia</button>
+          <button id="audio-start" class="primary" type="button">Zacznij nagrywanie</button>
+          <button id="audio-stop" type="button" disabled>Zatrzymaj</button>
+        </div>
+        <p id="audio-status" class="meta" role="status"></p>
+        <audio id="audio-playback" controls hidden></audio>
+        <a id="audio-save" hidden>Pobierz nagranie</a>
+      </section>
+    </div>
+  </div>
 
   <footer>
     Format pliku dla modelu Baofeng UV‑82. Wartość TX pochodzi z rekordu kanału. Narzędzie obejmuje rekordy kanałów oraz teksty startowe i identyfikator firmware.
@@ -221,7 +313,7 @@ function readChannel(bytes, number) {
 
 function buildImage(bytes, name, description) {
   return {
-    name, description,
+    name, description, bytes,
     channels: Array.from({length: CHANNEL_COUNT}, (_, number) => readChannel(bytes, number)),
     startup: textPair(bytes, STARTUP_TEXT),
     firmware: textPair(bytes, FIRMWARE_TEXT),
@@ -388,6 +480,7 @@ function paint() {
     fileStatus[index].classList.toggle('error', Boolean(errors[index]));
   });
   get('results').hidden = images.length === 0;
+  updateSimulatorProfile();
   if (!images.length) return;
 
   const comparing = images.length === 2;
@@ -519,6 +612,495 @@ get('clear').addEventListener('click', () => {
   resetFiles();
   paint();
 });
+
+const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+function showTab(next, focus = false) {
+  tabs.forEach((tab) => {
+    tab.setAttribute('aria-selected', String(tab === next));
+    tab.tabIndex = tab === next ? 0 : -1;
+    get(tab.getAttribute('aria-controls')).hidden = tab !== next;
+  });
+  if (next.id !== 'tab-workshop') stopScan();
+  if (focus) next.focus();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => showTab(tab));
+  tab.addEventListener('keydown', (event) => {
+    const destinations = {ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2};
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    showTab(tabs[destinations[event.key]], true);
+  });
+});
+
+// UV-82 clone protocol. Image offsets include the eight-byte radio ID.
+const CLONE_ACK = 0x06;
+const CLONE_HELLO = [0x50, 0xBB, 0xFF, 0x20, 0x13, 0x01, 0x05];
+const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const bytesEqual = (left, right) => left.length === right.length && left.every((byte, index) => byte === right[index]);
+
+class CloneConnection {
+  constructor(reader, writer) {
+    this.reader = reader;
+    this.writer = writer;
+    this.incoming = [];
+  }
+
+  async send(bytes) {
+    await this.writer.write(Uint8Array.from(bytes));
+  }
+
+  async receive(size) {
+    while (this.incoming.length < size) {
+      let timeout;
+      try {
+        const {value, done} = await Promise.race([
+          this.reader.read(),
+          new Promise((_, reject) => {
+            timeout = setTimeout(() => reject(new Error('Brak odpowiedzi radia. Sprawdź zasilanie i osadzenie wtyczki USB–K1.')), 1700);
+          }),
+        ]);
+        if (done) throw new Error('Port został rozłączony.');
+        for (const byte of value) this.incoming.push(byte);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    return Uint8Array.from(this.incoming.splice(0, size));
+  }
+
+  async expectAck(message) {
+    const [byte] = await this.receive(1);
+    if (byte !== CLONE_ACK) throw new Error(message);
+  }
+
+  async identify() {
+    for (const byte of CLONE_HELLO) {
+      await this.send([byte]);
+      await delay(12);
+    }
+    await this.expectAck('Radio nie rozpoczęło sesji UV-82.');
+    await this.send([0x02]);
+    const id = [];
+    while (id.length < 12 && id.at(-1) !== 0xDD) id.push((await this.receive(1))[0]);
+    if (![8, 12].includes(id.length) || id.at(-1) !== 0xDD) throw new Error('Nie rozpoznano identyfikatora UV-82.');
+    await this.send([CLONE_ACK]);
+    await this.expectAck('Radio odmówiło wejścia w tryb programowania.');
+    return id.length === 8 ? id : [id[0], id[3], id[5], ...id.slice(7)];
+  }
+
+  async readBlock(address, length, first = false) {
+    const suffix = [address >> 8, address & 255, length];
+    await this.send([0x53, ...suffix]);
+    if (!first) await this.expectAck(`Radio odrzuciło odczyt 0x${hex(address, 4)}.`);
+    const header = await this.receive(4);
+    if (!bytesEqual(header, [0x58, ...suffix])) throw new Error(`Niezgodna odpowiedź dla bloku 0x${hex(address, 4)}.`);
+    const bytes = await this.receive(length);
+    await this.send([CLONE_ACK]);
+    await delay(50);
+    return bytes;
+  }
+
+  async writeBlock(address, bytes) {
+    await this.send([0x58, address >> 8, address & 255, bytes.length, ...bytes]);
+    await delay(50);
+    await this.expectAck(`Radio odrzuciło zapis 0x${hex(address, 4)}.`);
+  }
+
+  async readMemory(onProgress = () => {}) {
+    const image = new Uint8Array(0x1948);
+    image.set(await this.identify());
+    await this.readBlock(0x1E80, 64, true);
+    const firmwareBlock = await this.readBlock(0x1EC0, 64);
+    const firmware = displayText(firmwareBlock.subarray(48, 62));
+    if (!LEGACY_FIRMWARE.some((tag) => firmware.includes(tag))) {
+      throw new Error(`Nierozpoznana odmiana UV-82 (${firmware.trim() || 'brak identyfikatora'}). Sprawdź model na etykiecie radia.`);
+    }
+    const finalBlock = await this.readBlock(0x1FC0, 64);
+    for (let address = 0; address < 0x1800; address += 64) {
+      image.set(await this.readBlock(address, 64), address + 8);
+      onProgress(address + 64, 0x1800);
+    }
+    for (let address = 0x1EC0; address < 0x1FC0; address += 64) {
+      image.set(await this.readBlock(address, 64), 0x1808 + address - 0x1EC0);
+    }
+    if (finalBlock[15] === 255) {
+      for (let offset = 0; offset < 64; offset += 16) {
+        image.set(await this.readBlock(0x1FC0 + offset, 16), 0x1908 + offset);
+      }
+    } else {
+      image.set(await this.readBlock(0x1FC0, 64), 0x1908);
+    }
+    if (!bytesEqual(image.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), firmwareBlock.subarray(48, 62))) {
+      throw new Error('Identyfikator firmware zmienił się podczas odczytu. Powtórz odczyt po ponownym włączeniu radia.');
+    }
+    return image;
+  }
+}
+
+async function serialSession(port, task) {
+  await port.open({baudRate: 9600, bufferSize: 1024});
+  let reader;
+  let writer;
+  try {
+    reader = port.readable.getReader();
+    writer = port.writable.getWriter();
+    return await task(new CloneConnection(reader, writer));
+  } finally {
+    if (reader) {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+    writer?.releaseLock();
+    await port.close().catch(() => {});
+  }
+}
+
+function attachDownload(link, blob, name) {
+  releaseDownload(link);
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.hidden = false;
+}
+
+function releaseDownload(link) {
+  if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');
+  link.hidden = true;
+}
+
+function backupFile(bytes) {
+  const metadata = btoa(JSON.stringify({vendor: 'Baofeng', model: 'UV-82', rclass: 'BaofengUV82Radio', variant: ''}));
+  return new Blob([bytes, METADATA_MARKER, metadata], {type: 'application/octet-stream'});
+}
+
+function channelPlan(base, target) {
+  const a = base.bytes;
+  const b = target.bytes;
+  if (!bytesEqual(a.subarray(0, 8), b.subarray(0, 8)) ||
+      !bytesEqual(a.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), b.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14))) {
+    throw new Error('Ten obraz ma inny identyfikator radia lub firmware. Przygotuj plik na podstawie bieżącej kopii odczytanej przez USB.');
+  }
+  return target.channels.filter((channel) => {
+    const original = base.channels[channel.number];
+    if (!['added', 'removed', 'changed'].includes(slotStatus(original, channel))) return false;
+    if (!channel.empty && (channel.rx === null || (!channel.txOff && channel.tx === null))) {
+      throw new Error(`Kanał ${channel.number} zawiera nieczytelną częstotliwość.`);
+    }
+    return true;
+  });
+}
+
+function channelBlocks(live, baseline, changes) {
+  const segments = [];
+  for (const desired of changes) {
+    const original = baseline.channels[desired.number];
+    const current = readChannel(live, desired.number);
+    if (!bytesEqual(current.record, original.record) || !bytesEqual(current.nameBytes, original.nameBytes)) {
+      throw new Error(`Kanał ${desired.number} zmienił się od wykonania kopii. Odczytaj radio ponownie.`);
+    }
+    if (!bytesEqual(desired.record, current.record)) segments.push([desired.offset - 8, desired.record]);
+    if (!bytesEqual(desired.nameBytes, current.nameBytes)) {
+      const nameBlock = live.slice(desired.nameOffset, desired.nameOffset + RECORD_SIZE);
+      nameBlock.set(desired.nameBytes);
+      segments.push([desired.nameOffset - 8, nameBlock]);
+    }
+  }
+  return segments;
+}
+
+let liveBackup = null;
+let programImage = null;
+let serialPort = null;
+let serialBusy = false;
+let programRevision = 0;
+
+function setRadioStatus(id, message, error = false) {
+  get(id).textContent = message;
+  get(id).classList.toggle('error', error);
+}
+
+function updateProgram() {
+  get('serial-read').disabled = serialBusy || !('serial' in navigator);
+  get('serial-write').disabled = true;
+  if (!liveBackup || !serialPort) {
+    setRadioStatus('program-summary', 'Do zapisu potrzebna jest świeża kopia konfiguracji odczytana z radia przez USB.');
+    return [];
+  }
+  if (!programImage) {
+    setRadioStatus('program-summary', 'Wybierz obraz .img po edycji kanałów.');
+    return [];
+  }
+  try {
+    const changes = channelPlan(liveBackup, programImage);
+    const preview = changes.slice(0, 16).map((channel) => channel.number).join(', ');
+    const remainder = changes.length > 16 ? ` i ${changes.length - 16} więcej` : '';
+    setRadioStatus('program-summary', changes.length ? `Do zapisu: ${changes.length}. Kanały ${preview}${remainder}.` : 'Brak różnic w kanałach.');
+    get('serial-write').disabled = serialBusy || changes.length === 0;
+    return changes;
+  } catch (error) {
+    setRadioStatus('program-summary', error.message, true);
+    return [];
+  }
+}
+
+get('serial-read').addEventListener('click', async () => {
+  serialBusy = true;
+  updateProgram();
+  const progress = get('serial-progress');
+  setRadioStatus('serial-status', 'Wybierz port kabla do programowania.');
+  try {
+    const port = await navigator.serial.requestPort();
+    setRadioStatus('serial-status', 'Odczyt pamięci UV-82…');
+    progress.value = 0;
+    progress.hidden = false;
+    const bytes = await serialSession(port, (connection) => connection.readMemory((done, total) => { progress.value = done / total; }));
+    const name = `UV82-${new Date().toISOString().slice(0, 10)}.img`;
+    liveBackup = buildImage(bytes, name, 'Odczyt USB');
+    serialPort = port;
+    resetFiles();
+    loadedImages[0] = liveBackup;
+    selected = liveBackup.channels.find((channel) => !channel.empty)?.number ?? 0;
+    paint();
+    attachDownload(get('backup-save'), backupFile(bytes), name);
+    setRadioStatus('serial-status', `Odczyt zakończony. Identyfikator firmware: ${liveBackup.firmware}.`);
+    setRadioStatus('firmware-status', `Odczytany identyfikator: ${liveBackup.firmware}.`);
+  } catch (error) {
+    setRadioStatus('serial-status', error.name === 'NotFoundError' ? 'Nie wybrano portu.' : error.message, error.name !== 'NotFoundError');
+  } finally {
+    serialBusy = false;
+    progress.hidden = true;
+    updateProgram();
+  }
+});
+
+get('program-file').addEventListener('change', async (event) => {
+  const [file] = event.target.files;
+  const revision = ++programRevision;
+  programImage = null;
+  updateProgram();
+  setRadioStatus('program-status', '');
+  if (!file) return;
+  try {
+    if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) throw new Error('Wybierz plik .img.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (revision !== programRevision) return;
+    programImage = parseImage(bytes, file.name);
+    updateProgram();
+  } catch (error) {
+    if (revision === programRevision) setRadioStatus('program-status', error.message, true);
+  }
+});
+
+get('serial-write').addEventListener('click', async () => {
+  const changes = updateProgram();
+  if (serialBusy || changes.length === 0) return;
+  const port = serialPort;
+  const baseline = liveBackup;
+  serialBusy = true;
+  updateProgram();
+  let acknowledged = 0;
+  setRadioStatus('program-status', 'Sprawdzam połączenie, identyfikator i aktualny stan kanałów…');
+  try {
+    const count = await serialSession(port, async (connection) => {
+      const live = await connection.readMemory();
+      if (!bytesEqual(live.subarray(0, 8), baseline.bytes.subarray(0, 8)) ||
+          !bytesEqual(live.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), baseline.bytes.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14))) {
+        throw new Error('Podłączone radio ma inny identyfikator. Zrób nową kopię przed zapisem.');
+      }
+      const blocks = channelBlocks(live, baseline, changes);
+      for (const [address, data] of blocks) {
+        await connection.writeBlock(address, data);
+        acknowledged++;
+        setRadioStatus('program-status', `Radio potwierdziło ${acknowledged} z ${blocks.length} bloków.`);
+      }
+      return blocks.length;
+    });
+    setRadioStatus('program-status', `Radio potwierdziło zapis ${count} bloków. Wyłącz i włącz radio, a następnie odczytaj nowy obraz w zakładce „Kopie i porównanie”, aby sprawdzić wynik.`);
+  } catch (error) {
+    const progress = acknowledged ? ` Potwierdzone bloki przed przerwaniem: ${acknowledged}.` : '';
+    setRadioStatus('program-status', `${error.message}${progress} Wyłącz i włącz radio, po czym odczytaj jego stan.`, true);
+  } finally {
+    serialPort = null;
+    serialBusy = false;
+    updateProgram();
+  }
+});
+
+if (!('serial' in navigator)) setRadioStatus('serial-status', 'Odczyt USB wymaga przeglądarki z Web Serial. Na tym urządzeniu nadal możesz otworzyć plik .img.');
+updateProgram();
+
+const sim = {on: true, line: 0, channels: [], indexes: [0, 1], showFrequency: false, menu: false, timer: null, message: ''};
+
+function updateSimulatorProfile() {
+  const options = (loadedImages[0] ?? loadedImages[1])?.channels.filter((item) => !item.empty);
+  sim.channels = options?.length ? options : demoImage(false).channels.filter((item) => !item.empty);
+  sim.indexes = [0, Math.min(1, sim.channels.length - 1)];
+  renderSimulator();
+}
+
+function renderSimulator() {
+  const screen = get('sim-screen');
+  screen.dataset.off = String(!sim.on);
+  get('sim-buttons').querySelector('[data-action=scan]').setAttribute('aria-pressed', String(sim.timer !== null));
+  if (!sim.on) {
+    screen.textContent = 'WYŁĄCZONE';
+    return;
+  }
+  const lines = sim.indexes.map((index, line) => {
+    const channel = sim.channels[index];
+    const value = sim.showFrequency ? showFrequency(channel.rx) : channel.name || `CH ${channel.number}`;
+    return `${sim.line === line ? '▶' : ' '} ${line ? 'B' : 'A'}  ${value}`;
+  });
+  const status = sim.menu ? 'MENU · sposób wyświetlania' : sim.timer !== null ? 'SKANOWANIE' : sim.message || 'PAMIĘĆ';
+  screen.textContent = [...lines, status].join('\n');
+}
+
+function stopScan() {
+  if (sim.timer === null) return;
+  clearInterval(sim.timer);
+  sim.timer = null;
+  renderSimulator();
+}
+
+function advanceChannel(step, scanning = false) {
+  for (let attempt = 0; attempt < sim.channels.length; attempt++) {
+    sim.indexes[sim.line] = (sim.indexes[sim.line] + step + sim.channels.length) % sim.channels.length;
+    if (!scanning || sim.channels[sim.indexes[sim.line]].scan) break;
+  }
+  renderSimulator();
+}
+
+get('sim-buttons').addEventListener('click', (event) => {
+  const action = event.target.closest('button')?.dataset.action;
+  if (!action || (!sim.on && action !== 'power')) return;
+  sim.message = '';
+  if (action === 'power') {
+    stopScan();
+    sim.on = !sim.on;
+    sim.menu = false;
+  } else if (action === 'scan') {
+    sim.menu = false;
+    if (sim.timer !== null) stopScan();
+    else if (sim.channels.some((channel) => channel.scan)) sim.timer = setInterval(() => advanceChannel(1, true), 850);
+    else sim.message = 'Brak kanałów w skanie';
+  } else {
+    stopScan();
+    if (action === 'line') sim.line = 1 - sim.line;
+    if (action === 'display') sim.showFrequency = !sim.showFrequency;
+    if (action === 'menu') {
+      if (sim.menu) sim.showFrequency = !sim.showFrequency;
+      sim.menu = !sim.menu;
+    }
+    if (action === 'exit') sim.menu = false;
+    if (action === 'next' || action === 'prev') {
+      if (sim.menu) sim.showFrequency = !sim.showFrequency;
+      else advanceChannel(action === 'next' ? 1 : -1);
+    }
+    if (action === 'ptt') {
+      sim.menu = false;
+      sim.message = `PTT ${sim.line ? 'B' : 'A'} · symulacja`;
+    }
+  }
+  renderSimulator();
+});
+
+let activeRecorder;
+const audioInput = get('audio-input');
+const audioPlayer = get('audio-playback');
+const audioSave = get('audio-save');
+
+async function listAudioInputs() {
+  const selectedInput = audioInput.value;
+  const inputs = await navigator.mediaDevices.enumerateDevices();
+  const choices = inputs.filter(({kind, deviceId}) => kind === 'audioinput' && deviceId && deviceId !== 'default');
+  const options = choices.map(({deviceId, label}, index) => new Option(label || `Wejście audio ${index + 1}`, deviceId));
+  audioInput.replaceChildren(new Option('Domyślne wejście systemowe', ''), ...options);
+  if (choices.some(({deviceId}) => deviceId === selectedInput)) audioInput.value = selectedInput;
+  return choices.length;
+}
+
+get('audio-refresh').addEventListener('click', async () => {
+  try {
+    const count = await listAudioInputs();
+    setRadioStatus('audio-status', count ? `Dostępne dodatkowe wejścia: ${count}.` : 'Przeglądarka udostępnia domyślne wejście audio.');
+  } catch (error) {
+    setRadioStatus('audio-status', error.message, true);
+  }
+});
+
+function setAudioBusy(busy, recording = false) {
+  get('audio-start').disabled = busy;
+  get('audio-stop').disabled = !recording;
+  get('audio-refresh').disabled = busy;
+  audioInput.disabled = busy;
+}
+
+get('audio-start').addEventListener('click', async () => {
+  setAudioBusy(true);
+  setRadioStatus('audio-status', 'Oczekiwanie na dostęp do wejścia audio…');
+  const deviceId = audioInput.value;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {
+      ...(deviceId ? {deviceId: {exact: deviceId}} : {}),
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+    }});
+    const chunks = [];
+    const mimeType = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
+    let failed = false;
+    activeRecorder = recorder;
+    recorder.addEventListener('dataavailable', ({data}) => { if (data.size) chunks.push(data); });
+    recorder.addEventListener('error', () => {
+      failed = true;
+      stream.getTracks().forEach((track) => track.stop());
+      activeRecorder = undefined;
+      setAudioBusy(false);
+      setRadioStatus('audio-status', 'Nagrywanie zostało przerwane przez urządzenie audio.', true);
+    });
+    recorder.addEventListener('stop', () => {
+      stream.getTracks().forEach((track) => track.stop());
+      activeRecorder = undefined;
+      setAudioBusy(false);
+      if (failed) return;
+      if (!chunks.length) {
+        setRadioStatus('audio-status', 'Wejście nie dostarczyło próbek dźwięku.', true);
+        return;
+      }
+      const format = recorder.mimeType || chunks[0].type || 'audio/webm';
+      const extension = format.includes('mp4') ? 'm4a' : format.includes('ogg') ? 'ogg' : 'webm';
+      const file = new Blob(chunks, {type: format});
+      attachDownload(audioSave, file, `UV82-odsłuch.${extension}`);
+      audioPlayer.src = audioSave.href;
+      audioPlayer.hidden = false;
+      setRadioStatus('audio-status', 'Nagranie gotowe do odsłuchania lub pobrania.');
+    }, {once: true});
+    recorder.start(1000);
+    await listAudioInputs().catch(() => {});
+    if (recorder.state === 'recording') {
+      setAudioBusy(true, true);
+      setRadioStatus('audio-status', 'Nagrywanie trwa.');
+    }
+  } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    activeRecorder = undefined;
+    setAudioBusy(false);
+    setRadioStatus('audio-status', `Nie można włączyć wejścia audio: ${error.message}`, true);
+  }
+});
+
+get('audio-stop').addEventListener('click', () => {
+  if (activeRecorder?.state !== 'recording') return;
+  get('audio-stop').disabled = true;
+  activeRecorder.stop();
+});
+
+if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder !== 'function') {
+  setAudioBusy(true);
+  setRadioStatus('audio-status', 'Nagrywanie wymaga przeglądarki z dostępem do wejścia audio.');
+}
+
 get('demo').click();
 </script>
 </html>
