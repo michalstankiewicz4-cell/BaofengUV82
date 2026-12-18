@@ -11,18 +11,18 @@
 <meta property="og:locale" content="pl_PL">
 <meta property="og:site_name" content="Laboratorium UV-82">
 <meta property="og:url" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/">
-<meta property="og:title" content="Laboratorium UV-82 – porównaj obrazy .img">
-<meta property="og:description" content="Zobacz, co zapisano w pamięci Baofeng UV-82. Porównaj dwa pliki .img i sprawdź różnice w kanałach bezpośrednio w przeglądarce.">
-<meta property="og:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg">
+<meta property="og:title" content="Laboratorium UV-82 – edytor kanałów">
+<meta property="og:description" content="Edytuj kanały, porównuj kopie pamięci Baofeng UV-82 i wypróbuj klikalny symulator radia z segmentowym ekranem.">
+<meta property="og:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Porównaj obrazy .img.">
+<meta property="og:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Edytor kanałów.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Laboratorium UV-82 – porównaj obrazy .img">
-<meta name="twitter:description" content="Odczytaj kanały Baofeng UV-82 i zobacz różnice między kopiami pamięci.">
-<meta name="twitter:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg">
-<meta name="twitter:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Porównaj obrazy .img.">
+<meta name="twitter:title" content="Laboratorium UV-82 – edytor kanałów">
+<meta name="twitter:description" content="Kanały, kopie pamięci i klikalny symulator radiotelefonu Baofeng UV-82.">
+<meta name="twitter:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg?v=2">
+<meta name="twitter:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Edytor kanałów.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -99,12 +99,80 @@
   button:disabled { cursor: default; opacity: .53; }
   .serial { margin-bottom: 14px; }
   .serial progress { width: min(320px, 100%); accent-color: var(--mint); vertical-align: middle; }
-  .workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-  .radio { margin-top: 15px; border: 1px solid #576463; background: #111a1b; padding: 15px; border-radius: 17px; }
-  .radio-screen { padding: 12px; border-radius: 8px; background: #b8d5a5; color: #213725; font: 1.12rem/1.5 ui-monospace, Consolas, monospace; min-height: 108px; white-space: pre; }
-  .radio-screen[data-off=true] { background: #3a4339; color: #bbc9b8; }
-  .radio-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-  .radio-buttons button { padding: 5px 2px; }
+  .workbench { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+  .radio-stage { display: grid; justify-items: center; margin-top: 14px; padding: 12px clamp(4px, 2vw, 22px) 25px; border-radius: 12px; border: 1px solid #354c50; background: radial-gradient(ellipse at 50% 63%, #2c4448, #162326 72%); }
+  .radio { position: relative; width: min(282px, 100%); padding: 94px 5px 0 42px; isolation: isolate; }
+  .radio-top { position: absolute; inset: 0 11px auto 42px; height: 110px; }
+  .radio-antenna { position: absolute; left: 20px; bottom: 10px; width: 22px; height: 96px; border: 1px solid #121719; border-radius: 9px 9px 3px 3px; background: linear-gradient(90deg, #0c1112 8%, #364143 38%, #212a2c 61%, #0c1113 90%); box-shadow: 2px 6px 10px #0007; }
+  .radio-antenna::after { content: ''; position: absolute; inset: auto -3px -9px; height: 27px; border: 1px solid #0a0d0e; border-radius: 4px; background: repeating-linear-gradient(0deg,#222b2c 0 2px,#111718 2px 4px); }
+  .radio-knob { position: absolute; right: 12px; bottom: 11px; width: 47px; height: 45px; padding: 0; border-radius: 11px 11px 5px 5px; border-color: #0b1112; background: linear-gradient(180deg, #74828436, transparent 35%), repeating-linear-gradient(90deg,#13191a 0 3px,#374144 3px 6px,#232b2e 6px 8px); box-shadow: inset 0 2px 2px #c5d5d444, 2px 4px 5px #0008; }
+  .radio-knob::before { content: ''; position: absolute; top: 4px; left: 50%; width: 3px; height: 12px; border-radius: 2px; background: #c4d2cc; transform: translateX(-50%) rotate(0deg); transform-origin: 50% 120%; }
+  .radio-knob[aria-pressed=false]::before { transform: translateX(-50%) rotate(-38deg); }
+  .radio-knob:hover, .radio-key:hover, .radio-side button:hover { border-color: #90b4af; }
+  .radio-body { position: relative; width: 100%; padding: 13px 15px 19px; border: 1px solid #0b1112; border-radius: 22px 22px 24px 24px; background: linear-gradient(100deg, #2c393b, #1a2325 12%, #202b2d 82%, #101718 100%); box-shadow: inset 0 1px 2px #647779, inset 0 -7px 10px #090e0f, 4px 10px 24px #0008; }
+  .radio-body::after { content: ''; position: absolute; inset: auto 21px 7px; height: 4px; border-radius: 50%; background: #141d1e; box-shadow: 0 1px 0 #53606260; pointer-events: none; }
+  .radio-side { position: absolute; display: grid; gap: 5px; top: 44px; left: -39px; width: 39px; }
+  .radio-side button { min-height: 29px; padding: 2px; border-color: #101718; color: #e4f0e9; font-size: .56rem; font-weight: 750; letter-spacing: .01em; background: linear-gradient(135deg,#39494b,#202b2d 75%); box-shadow: inset 0 1px #8b9b9b4a, 0 2px 2px #0008; }
+  .ptt-rocker { display: grid; gap: 2px; }
+  .ptt-rocker button { height: 37px; border-radius: 6px 2px 2px 6px; }
+  .radio-side button[data-action=call] { color: #ffba94; }
+  .radio button:active { transform: translateY(1px); box-shadow: inset 0 1px 3px #0009; }
+  .radio-brand { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; padding: 0 2px; color: #dce6e4; font-weight: 850; font-size: .86rem; letter-spacing: .06em; }
+  .radio-brand small { font: 700 .61rem ui-monospace, Consolas, monospace; letter-spacing: 0; }
+  .radio-grille { height: 59px; margin: 8px 0 10px; border: 1px solid #121a1b; border-radius: 11px; background: linear-gradient(90deg, #0d1416 2%, transparent 20% 80%, #0d1416 98%), repeating-linear-gradient(0deg, #364447 0 1px, #202a2c 1px 5px, #0b1214 5px 8px, #0d1617 8px 10px); box-shadow: inset 0 2px 6px #0009; }
+  .radio-led, .radio-flash { position: absolute; top: 1px; border-radius: 10px; background: #47484a; }
+  .radio-led { left: 52px; width: 8px; height: 8px; }
+  .radio-flash { left: 67px; width: 11px; height: 8px; background: #686e6e; }
+  .radio[data-tx=true] .radio-led { background: #ff7b5f; box-shadow: 0 0 10px 2px #ff5f43; }
+  .radio[data-monitor=true] .radio-led { background: #a4ff97; box-shadow: 0 0 10px 2px #61e472; }
+  .radio[data-light=true] .radio-flash { background: #fff9db; box-shadow: 0 0 13px 4px #fff5b4; }
+  .lcd-bezel { padding: 5px; border: 1px solid #0a1112; border-radius: 9px; background: #151d1f; box-shadow: inset 0 0 5px #05090b, 0 1px 1px #6c7d7e5c; }
+  .radio-screen { --ink: #172243; padding: 5px 6px 6px; border: 1px solid #8490b0; border-radius: 5px; background: radial-gradient(ellipse at 50% 38%, #c1ccf6, #a5b4e4 80%); box-shadow: inset 0 2px 8px #2c395a6b; color: var(--ink); }
+  .radio[data-tx=true] .radio-screen { background: radial-gradient(ellipse at 50% 38%, #ffe1a0, #eab67c 83%); --ink: #382516; }
+  .radio-screen[data-off=true] { background: #646d71; border-color: #515b5c; }
+  .radio-screen[data-off=true] > * { visibility: hidden; }
+  .lcd-indicators { display: flex; height: 13px; align-items: center; gap: 5px; font: 750 .48rem ui-monospace, Consolas, monospace; letter-spacing: .015em; }
+  .lcd-indicators span:not(.lcd-battery) { opacity: .20; }
+  .lcd-indicators span[data-lit=true] { opacity: 1; }
+  .lcd-battery { width: 14px; height: 7px; margin-left: auto; margin-right: 2px; position: relative; border: 1px solid currentColor; }
+  .lcd-battery::before { content: ''; position: absolute; inset: 1px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 3px); }
+  .lcd-battery::after { content: ''; position: absolute; inset: 1px -3px 1px auto; width: 1px; background: currentColor; }
+  .lcd-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 12px; align-items: center; gap: 4px; height: 29px; }
+  .lcd-line { font: 750 .57rem ui-monospace, Consolas, monospace; text-align: center; opacity: .37; }
+  .lcd-line[data-active=true] { opacity: 1; }
+  .lcd-row-mark { font: 650 .52rem ui-monospace, Consolas, monospace; opacity: .75; text-align: center; }
+  .lcd-characters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; align-items: end; padding-right: 1px; }
+  .lcd-character { position: relative; height: 23px; color: var(--ink); }
+  .lcd-characters[data-frequency=true] .lcd-character:nth-child(n+7) { height: 16px; }
+  .lcd-segment { position: absolute; background: currentColor; opacity: .065; }
+  .lcd-segment.lit { opacity: 1; }
+  .lcd-segment[data-segment=a], .lcd-segment[data-segment=g], .lcd-segment[data-segment=d] { left: 2px; right: 2px; height: 2px; clip-path: polygon(0 50%, 15% 0, 85% 0, 100% 50%, 85% 100%, 15% 100%); }
+  .lcd-segment[data-segment=a] { top: 0; }
+  .lcd-segment[data-segment=g] { top: calc(50% - 1px); }
+  .lcd-segment[data-segment=d] { bottom: 0; }
+  .lcd-segment[data-segment=b], .lcd-segment[data-segment=c], .lcd-segment[data-segment=e], .lcd-segment[data-segment=f] { width: 2px; height: calc(50% - 2px); clip-path: polygon(50% 0, 100% 15%, 100% 85%, 50% 100%, 0 85%, 0 15%); }
+  .lcd-segment[data-segment=b], .lcd-segment[data-segment=f] { top: 1px; }
+  .lcd-segment[data-segment=c], .lcd-segment[data-segment=e] { bottom: 1px; }
+  .lcd-segment[data-segment=b], .lcd-segment[data-segment=c] { right: 0; }
+  .lcd-segment[data-segment=e], .lcd-segment[data-segment=f] { left: 0; }
+  .lcd-segment[data-segment=h], .lcd-segment[data-segment=i], .lcd-segment[data-segment=j], .lcd-segment[data-segment=k], .lcd-segment[data-segment=l], .lcd-segment[data-segment=m] { width: 1.5px; height: 42%; display: none; }
+  .lcd-segment.lit[data-segment=h], .lcd-segment.lit[data-segment=i], .lcd-segment.lit[data-segment=j], .lcd-segment.lit[data-segment=k], .lcd-segment.lit[data-segment=l], .lcd-segment.lit[data-segment=m] { display: block; }
+  .lcd-segment[data-segment=h], .lcd-segment[data-segment=i], .lcd-segment[data-segment=l] { top: 4%; }
+  .lcd-segment[data-segment=j], .lcd-segment[data-segment=k], .lcd-segment[data-segment=m] { bottom: 4%; }
+  .lcd-segment[data-segment=h], .lcd-segment[data-segment=j] { left: 27%; }
+  .lcd-segment[data-segment=i], .lcd-segment[data-segment=k] { right: 27%; }
+  .lcd-segment[data-segment=h], .lcd-segment[data-segment=k] { transform: rotate(-24deg); }
+  .lcd-segment[data-segment=i], .lcd-segment[data-segment=j] { transform: rotate(24deg); }
+  .lcd-segment[data-segment=l], .lcd-segment[data-segment=m] { left: 45%; }
+  .lcd-segment[data-segment=dot] { bottom: 0; right: -3px; width: 2px; height: 2px; opacity: 0; }
+  .lcd-segment.lit[data-segment=dot] { opacity: 1; }
+  .radio-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+  .radio-key { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; height: 37px; padding: 1px; border-color: #0e1718; border-radius: 6px; background: linear-gradient(#485456, #263133 90%); color: #f1f5ee; font: 780 .84rem/1.02 system-ui,sans-serif; text-shadow: 0 1px 1px #0e1516; box-shadow: inset 0 1px #85929271, 0 2px 2px #0008; touch-action: manipulation; }
+  .radio-key small { margin-top: 3px; color: #b0c9d0; font: 710 .49rem/1 system-ui,sans-serif; }
+  .radio-key.nav-key { font-size: .61rem; color: #e0edeb; height: 30px; }
+  .radio-key.menu-key { color: #a6e9d8; }
+  .radio-key:focus-visible, .radio-knob:focus-visible, .radio-side button:focus-visible { z-index: 1; }
+  .radio-feedback { min-height: 1.5em; margin: 9px 0 0; color: #c3d6d5; font: .81rem/1.5 ui-monospace, Consolas, monospace; text-align: center; }
   .form-label { display: block; margin-top: 12px; }
   select { display: block; max-width: 100%; color: var(--text); background: #23373d; border: 1px solid #536a70; border-radius: 7px; padding: 6px 9px; font: inherit; margin-top: 4px; }
   audio { width: 100%; margin-top: 12px; }
@@ -131,7 +199,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.3.0</p>
+    <p class="version">Wersja 1.4.0</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -271,25 +339,6 @@
 
   <div id="workshop-panel" role="tabpanel" aria-labelledby="tab-workshop" hidden>
     <div class="workbench">
-      <section class="card instructions" aria-labelledby="sim-title">
-        <div class="heading-row"><h2 id="sim-title">Symulator panelu UV-82</h2><button class="help-button" type="button" aria-label="Pomoc z obsługą symulatora" aria-expanded="false" aria-controls="help-sim">[?]</button></div>
-        <div class="help-panel" id="help-sim" hidden><p>Strzałka na ekranie wskazuje aktywny wiersz. Przełącz go przyciskiem A/B. Zmieniaj kanały strzałkami, uruchom skanowanie lub dwukrotnie naciśnij MENU, żeby przełączyć nazwę i częstotliwość. PTT pokazuje wyłącznie symulowany stan na ekranie.</p></div>
-        <p>Poruszaj się po kanałach A i B, przełącz widok i uruchom skanowanie. Symulator używa kopii bazowej lub kanałów demonstracyjnych.</p>
-        <div class="radio">
-          <div class="radio-screen" id="sim-screen" role="status" aria-label="Ekran symulatora"></div>
-          <div class="radio-buttons" id="sim-buttons">
-            <button type="button" data-action="power" data-tip="Włącz lub wyłącz ekran symulatora.">Zasilanie</button>
-            <button type="button" data-action="display" data-tip="Przełącz wyświetlanie nazwy i częstotliwości.">Kanał / MHz</button>
-            <button type="button" data-action="line" data-tip="Wybierz górny lub dolny wiersz ekranu.">A / B</button>
-            <button type="button" data-action="prev" aria-label="Poprzedni kanał" data-tip="Przejdź do poprzedniego kanału w aktywnym wierszu.">▼</button>
-            <button type="button" data-action="next" aria-label="Następny kanał" data-tip="Przejdź do następnego kanału w aktywnym wierszu.">▲</button>
-            <button type="button" data-action="scan" aria-pressed="false" data-tip="Włącz lub zatrzymaj przeglądanie kanałów oznaczonych do skanowania.">Skanuj</button>
-            <button type="button" data-action="menu" data-tip="Otwórz menu symulatora. Drugie naciśnięcie zmienia widok.">MENU</button>
-            <button type="button" data-action="exit" data-tip="Zamknij menu lub zatrzymaj skanowanie.">EXIT</button>
-            <button type="button" data-action="ptt" data-tip="Pokaż symulację PTT dla aktywnego wiersza.">PTT · demo</button>
-          </div>
-        </div>
-      </section>
       <section class="card instructions" aria-labelledby="audio-title">
         <div class="heading-row"><h2 id="audio-title">Nagrywanie odsłuchu</h2><button class="help-button" type="button" aria-label="Pomoc z nagrywaniem odsłuchu" aria-expanded="false" aria-controls="help-audio">[?]</button></div>
         <div class="help-panel" id="help-audio" hidden><p>Do nagrania z kabla potrzebujesz wejścia audio widocznego w systemie jako mikrofon lub wejście liniowe. Samo wyjście słuchawkowe adaptera USB nie dostarcza dźwięku do nagrywania. Możesz przetestować funkcję zwykłym mikrofonem.</p><p>Przeglądarka poprosi o dostęp do wejścia audio. Nazwy urządzeń mogą pojawić się po udzieleniu dostępu. Zatrzymaj nagrywanie i pobierz plik przed zamknięciem strony.</p></div>
@@ -304,6 +353,64 @@
         <p id="audio-status" class="meta" role="status"></p>
         <audio id="audio-playback" controls hidden></audio>
         <a id="audio-save" data-tip="Zapisz bieżące nagranie na komputerze." hidden>Pobierz nagranie</a>
+      </section>
+      <section class="card instructions" aria-labelledby="sim-title">
+        <div class="heading-row"><h2 id="sim-title">Symulator panelu UV-82</h2><button class="help-button" type="button" aria-label="Pomoc z obsługą symulatora" aria-expanded="false" aria-controls="help-sim">[?]</button></div>
+        <div class="help-panel" id="help-sim" hidden>
+          <p>Użyj pokrętła, aby włączyć lub wyłączyć symulator. <strong>EXIT/AB</strong> zmienia aktywny wiersz. W trybie kanałów wpisz trzy cyfry, np. 011, albo wybierz kanał strzałkami.</p>
+          <p>Przytrzymaj <strong>* SCAN</strong>, aby zacząć skanowanie, lub <strong>#</strong>, aby założyć i zdjąć blokadę. Z klawiatury komputera przy tych przyciskach działa <kbd>Shift</kbd> + <kbd>Enter</kbd>. Krótkie naciśnięcie gwiazdki przełącza rewers, a krzyżyka — moc.</p>
+          <p><strong>MENU</strong> otwiera ustawienia. Wybierz pozycję strzałkami lub cyframi, naciśnij MENU, zmień wartość i potwierdź przez MENU. Aby przejść między MR i VFO, wyłącz symulator, naciśnij MENU, a następnie włącz pokrętło.</p>
+          <p><strong>CALL</strong> przełącza symulowany odbiornik FM, <strong>MONI</strong> zapala latarkę, a <strong>PTT A/B</strong> pokazuje stan nadawania na odpowiednim wierszu. Wszystkie przyciski sterują tylko symulatorem.</p>
+          <p><a href="https://www.balloonfiesta.com/wp-content/uploads/2025/05/Baofeng_Radio_Manual.pdf#page=17">Instrukcja przycisków UV-82</a></p>
+        </div>
+        <p>Wybierz kanał z kopii bazowej lub użyj kanałów demonstracyjnych. Przyciskami sterujesz radiem na ekranie.</p>
+        <div class="radio-stage">
+          <div class="radio" id="sim-buttons" role="group" aria-label="Przyciski symulatora UV-82">
+            <div class="radio-top">
+              <span class="radio-antenna" aria-hidden="true"></span>
+              <button class="radio-knob" type="button" data-action="power" aria-label="Zasilanie symulatora" aria-pressed="true" data-tip="Włącz lub wyłącz symulator pokrętłem."></button>
+            </div>
+            <div class="radio-body">
+              <span class="radio-led" aria-hidden="true"></span><span class="radio-flash" aria-hidden="true"></span>
+              <div class="radio-side">
+                <div class="ptt-rocker" role="group" aria-label="Podwójne PTT">
+                  <button type="button" data-action="ptt-a" data-tip="Symuluj nadawanie na górnym wierszu A.">PTT A</button>
+                  <button type="button" data-action="ptt-b" data-tip="Symuluj nadawanie na dolnym wierszu B.">PTT B</button>
+                </div>
+                <button type="button" data-action="call" data-tip="Włącz lub wyłącz symulowany odbiornik radia FM.">CALL</button>
+                <button type="button" data-action="moni" data-hold data-tip="Kliknij, aby przełączyć latarkę. Przytrzymaj, aby przełączyć odsłuch.">MONI</button>
+              </div>
+              <div class="radio-brand" aria-hidden="true"><span>BAOFENG</span><small>UV-82</small></div>
+              <div class="radio-grille" aria-hidden="true"></div>
+              <div class="lcd-bezel">
+                <div class="radio-screen" id="sim-screen" aria-hidden="true">
+                  <div class="lcd-indicators"><span id="sim-flag-power">L</span><span id="sim-flag-dual">S</span><span id="sim-flag-scan">SCAN</span><span id="sim-flag-reverse">R</span><span id="sim-flag-lock">LOCK</span><span class="lcd-battery"></span></div>
+                  <div class="lcd-row"><span class="lcd-line" id="sim-line-a">▶</span><div class="lcd-characters" id="sim-lcd-a"></div><span class="lcd-row-mark" id="sim-mark-a">A</span></div>
+                  <div class="lcd-row"><span class="lcd-line" id="sim-line-b">▶</span><div class="lcd-characters" id="sim-lcd-b"></div><span class="lcd-row-mark" id="sim-mark-b">B</span></div>
+                </div>
+              </div>
+              <div class="radio-buttons">
+                <button class="radio-key nav-key menu-key" type="button" data-action="menu" data-tip="Otwórz menu, wejdź w edycję i potwierdź wybraną wartość.">MENU</button>
+                <button class="radio-key nav-key" type="button" data-action="next" aria-label="W górę" data-tip="Wybierz następną pozycję menu lub następny kanał.">▲</button>
+                <button class="radio-key nav-key" type="button" data-action="prev" aria-label="W dół" data-tip="Wybierz poprzednią pozycję menu lub poprzedni kanał.">▼</button>
+                <button class="radio-key nav-key" type="button" data-action="line" data-tip="Wyjdź z menu albo wybierz wiersz A lub B.">EXIT/AB</button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="1" data-tip="W menu wybiera STEP, czyli krok strojenia.">1<small>STEP</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="2" data-tip="W menu wybiera TXP, czyli moc nadawania.">2<small>TXP</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="3" data-tip="W menu wybiera SAVE, czyli oszczędzanie energii.">3<small>SAVE</small></button>
+                <button class="radio-key" type="button" data-action="scan" data-hold aria-pressed="false" data-tip="Kliknij, aby przełączyć rewers. Przytrzymaj, aby skanować.">*<small>SCAN</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="4" data-tip="W menu wybiera VOX, czyli czułość aktywacji głosem.">4<small>VOX</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="5" data-tip="W menu wybiera WN, czyli szerokie lub wąskie pasmo.">5<small>WN</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="6" data-tip="W menu wybiera ABR, czyli czas podświetlenia.">6<small>ABR</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="0" data-tip="W menu wybiera SQL, czyli blokadę szumów.">0<small>SQL</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="7" data-tip="W menu wybiera TDR, czyli naprzemienny nasłuch A i B.">7<small>TDR</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="8" data-tip="W menu wybiera BEEP, czyli dźwięk klawiszy.">8<small>BEEP</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="9" data-tip="W menu wybiera TOT, czyli limit czasu nadawania.">9<small>TOT</small></button>
+                <button class="radio-key" type="button" data-action="lock" data-hold aria-pressed="false" data-tip="Kliknij, aby przełączyć moc. Przytrzymaj, aby założyć lub zdjąć blokadę.">#<small>LOCK</small></button>
+              </div>
+            </div>
+          </div>
+          <div class="radio-feedback" id="sim-readout" role="status" aria-live="polite"></div>
+        </div>
       </section>
     </div>
   </div>
@@ -1189,30 +1296,135 @@ get('serial-write').addEventListener('click', async () => {
 if (!('serial' in navigator)) setRadioStatus('serial-status', 'Odczyt USB wymaga przeglądarki z Web Serial. Na tym urządzeniu nadal możesz otworzyć plik .img.');
 updateProgram();
 
-const sim = {on: true, line: 0, channels: [], indexes: [0, 1], showFrequency: false, menu: false, timer: null, message: ''};
+const radioPanel = get('sim-buttons');
+const simStatus = get('sim-readout');
+const simulatorMenu = [
+  [0, 'SQL', Array.from({length: 10}, (_, index) => String(index)), 3],
+  [1, 'STEP', ['2.5', '5', '6.25', '10', '12.5', '25'], 2],
+  [2, 'TXP', ['LOW', 'HIGH'], 0],
+  [3, 'SAVE', ['OFF', '1', '2', '3', '4'], 1],
+  [4, 'VOX', ['OFF', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 0],
+  [5, 'WN', ['WIDE', 'NARR'], 1],
+  [6, 'ABR', ['OFF', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 5],
+  [7, 'TDR', ['OFF', 'ON'], 0],
+  [8, 'BEEP', ['OFF', 'ON'], 1],
+  [9, 'TOT', ['15', '30', '45', '60', '90', '120'], 2],
+  [21, 'MDF-A', ['FREQ', 'NAME', 'CH'], 0],
+  [22, 'MDF-B', ['FREQ', 'NAME', 'CH'], 0],
+];
+const sim = {
+  on: true, line: 0, channels: [], indexes: [0, 1], vfo: false, bootSwitch: false, frequencies: [145500000, 446006250],
+  fm: false, fmHz: 98800000, reverse: false, lock: false, light: false, monitor: false, transmitting: null, txTimer: null,
+  menu: null, editing: null, values: new Map(simulatorMenu.map(([number, , , start]) => [number, start])),
+  entry: '', menuEntry: '', timer: null, notice: '',
+};
+
+const glyphs = {
+  '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+  A: 'abcefg', B: 'cdefg', C: 'adef', D: 'bcdeg', E: 'adefg', F: 'aefg', G: 'acdef', H: 'bcefg', I: 'adlm', J: 'bcde', K: 'efik',
+  L: 'def', M: 'bcefhi', N: 'bcefhk', O: 'abcdef', P: 'abefg', Q: 'abcdefk', R: 'abefgk', S: 'acdfg', T: 'alm', U: 'bcdef', V: 'efbj',
+  W: 'bcefjk', X: 'hijk', Y: 'him', Z: 'adij', '-': 'g', '/': 'ij', ' ': '',
+};
+
+function makeLcd(id) {
+  const row = get(id);
+  for (let index = 0; index < 8; index++) {
+    const character = element('span');
+    character.className = 'lcd-character';
+    for (const name of [...'abcdefghijklm', 'dot']) {
+      const segment = element('span');
+      segment.className = 'lcd-segment';
+      segment.dataset.segment = name;
+      character.append(segment);
+    }
+    row.append(character);
+  }
+  return row;
+}
+const lcdRows = [makeLcd('sim-lcd-a'), makeLcd('sim-lcd-b')];
+
+function drawLcd(row, value, frequency = false) {
+  row.dataset.frequency = String(frequency);
+  const characters = [];
+  for (const symbol of value.toUpperCase()) {
+    if (symbol === '.' && characters.length) characters.at(-1).dot = true;
+    else characters.push({symbol});
+  }
+  Array.from(row.children).forEach((character, index) => {
+    const cell = characters[index];
+    const segments = glyphs[cell?.symbol] ?? glyphs[' '];
+    for (const segment of character.children) {
+      const key = segment.dataset.segment;
+      segment.classList.toggle('lit', key === 'dot' ? Boolean(cell?.dot) : segments.includes(key));
+    }
+  });
+}
 
 function updateSimulatorProfile() {
   const options = (loadedImages[0] ?? loadedImages[1])?.channels.filter((item) => !item.empty);
-  sim.channels = options?.length ? options : demoImage(false).channels.filter((item) => !item.empty);
-  sim.indexes = [0, Math.min(1, sim.channels.length - 1)];
+  const channels = options?.length ? options : demoImage(false).channels.filter((item) => !item.empty);
+  stopScan();
+  sim.channels = channels;
+  sim.indexes = [0, Math.min(1, channels.length - 1)];
+  sim.frequencies = sim.indexes.map((index) => channels[index].rx ?? 145500000);
+  sim.entry = '';
   renderSimulator();
+}
+
+function simFrequency(hz) {
+  return hz === null ? '---.-----' : (hz / 1e6).toFixed(5);
+}
+
+function simulatorLine(line) {
+  if (sim.entry && sim.line === line) return [sim.vfo ? sim.entry.slice(0, 3) + '.' + sim.entry.slice(3) : `CH ${sim.entry}`, sim.vfo];
+  if (sim.vfo) return [simFrequency(sim.frequencies[line]), true];
+  const channel = sim.channels[sim.indexes[line]];
+  const display = sim.values.get(21 + line);
+  const reversing = sim.reverse && line === sim.line && !channel.txOff;
+  if (display === 0 || reversing) return [simFrequency(reversing ? channel.tx : channel.rx), true];
+  return [display === 1 && channel.name ? channel.name : `CH ${String(channel.number).padStart(3, '0')}`, false];
 }
 
 function renderSimulator() {
   const screen = get('sim-screen');
+  const tx = sim.on && sim.transmitting !== null;
+  const scanning = sim.timer !== null;
   screen.dataset.off = String(!sim.on);
-  get('sim-buttons').querySelector('[data-action=scan]').setAttribute('aria-pressed', String(sim.timer !== null));
+  radioPanel.dataset.tx = String(tx);
+  radioPanel.dataset.light = String(sim.on && sim.light);
+  radioPanel.dataset.monitor = String(sim.on && sim.monitor && !tx);
+  radioPanel.querySelector('[data-action=power]').setAttribute('aria-pressed', String(sim.on));
+  radioPanel.querySelector('[data-action=scan]').setAttribute('aria-pressed', String(scanning));
+  radioPanel.querySelector('[data-action=lock]').setAttribute('aria-pressed', String(sim.lock));
   if (!sim.on) {
-    screen.textContent = 'WYŁĄCZONE';
+    simStatus.textContent = sim.bootSwitch ? 'Włącz pokrętło, aby zmienić tryb MR/VFO.' : 'Radio wyłączone';
     return;
   }
-  const lines = sim.indexes.map((index, line) => {
-    const channel = sim.channels[index];
-    const value = sim.showFrequency ? showFrequency(channel.rx) : channel.name || `CH ${channel.number}`;
-    return `${sim.line === line ? '▶' : ' '} ${line ? 'B' : 'A'}  ${value}`;
+  const flags = {power: sim.values.get(2) === 0, dual: sim.values.get(7) !== 0, scan: scanning, reverse: sim.reverse, lock: sim.lock};
+  for (const [name, lit] of Object.entries(flags)) get(`sim-flag-${name}`).dataset.lit = String(lit);
+  let lines = [simulatorLine(0), simulatorLine(1)];
+  let mode = sim.vfo ? 'VFO' : 'MR';
+  let marks = ['A', 'B'];
+  if (sim.fm) {
+    lines = [['FM', false], [simFrequency(sim.fmHz), true]];
+    marks = ['', ''];
+    mode = 'Radio FM';
+  } else if (sim.menu !== null) {
+    const [number, title, values] = simulatorMenu[sim.menu];
+    lines = [[title, false], [values[sim.editing ?? sim.values.get(number)], false]];
+    marks = [String(number).padStart(2, '0'), ''];
+    mode = 'MENU';
+  }
+  lines.forEach(([value, frequency], line) => {
+    const key = line ? 'b' : 'a';
+    drawLcd(lcdRows[line], value, frequency);
+    get(`sim-line-${key}`).dataset.active = String(line === (sim.transmitting ?? sim.line) && sim.menu === null && !sim.fm);
+    get(`sim-mark-${key}`).textContent = marks[line];
   });
-  const status = sim.menu ? 'MENU · sposób wyświetlania' : sim.timer !== null ? 'SKANOWANIE' : sim.message || 'PAMIĘĆ';
-  screen.textContent = [...lines, status].join('\n');
+  const state = sim.notice || (scanning ? 'Skanowanie' : sim.monitor ? 'Otwarta blokada szumów' : '');
+  const display = lines.map(([value]) => value.replace('.', ',')).join(' / ');
+  simStatus.setAttribute('aria-live', scanning ? 'off' : 'polite');
+  simStatus.textContent = `${mode} · ${display}${state ? ` · ${state}` : ''}`;
 }
 
 function stopScan() {
@@ -1222,46 +1434,191 @@ function stopScan() {
   renderSimulator();
 }
 
-function advanceChannel(step, scanning = false) {
-  for (let attempt = 0; attempt < sim.channels.length; attempt++) {
-    sim.indexes[sim.line] = (sim.indexes[sim.line] + step + sim.channels.length) % sim.channels.length;
-    if (!scanning || sim.channels[sim.indexes[sim.line]].scan) break;
+function cycle(value, change, count) {
+  return (value + change + count) % count;
+}
+
+function stepSimulator(direction, scanning = false) {
+  if (sim.fm) {
+    sim.fmHz = 87500000 + cycle((sim.fmHz - 87500000) / 100000, direction, 206) * 100000;
+  } else if (sim.vfo) {
+    const frequency = sim.frequencies[sim.line];
+    const [minimum, maximum] = frequency >= 400e6 ? [400e6, 521e6] : [130e6, 176e6];
+    const step = Number(simulatorMenu[1][2][sim.values.get(1)]) * 1000;
+    const candidate = frequency + direction * step;
+    sim.frequencies[sim.line] = candidate > maximum ? minimum : candidate < minimum ? maximum : candidate;
+  } else {
+    for (let attempt = 0; attempt < sim.channels.length; attempt++) {
+      sim.indexes[sim.line] = cycle(sim.indexes[sim.line], direction, sim.channels.length);
+      if (!scanning || sim.channels[sim.indexes[sim.line]].scan) break;
+    }
   }
   renderSimulator();
 }
 
-get('sim-buttons').addEventListener('click', (event) => {
-  const action = event.target.closest('button')?.dataset.action;
-  if (!action || (!sim.on && action !== 'power')) return;
-  sim.message = '';
-  if (action === 'power') {
-    stopScan();
-    sim.on = !sim.on;
-    sim.menu = false;
-  } else if (action === 'scan') {
-    sim.menu = false;
-    if (sim.timer !== null) stopScan();
-    else if (sim.channels.some((channel) => channel.scan)) sim.timer = setInterval(() => advanceChannel(1, true), 850);
-    else sim.message = 'Brak kanałów w skanie';
+function enterSimulatorDigit(digit) {
+  if (sim.menu !== null) {
+    const [, , choices] = simulatorMenu[sim.menu];
+    if (sim.editing !== null) {
+      if (Number(digit) < choices.length) sim.editing = Number(digit);
+    } else {
+      const pair = sim.menuEntry + digit;
+      const found = simulatorMenu.findIndex(([code]) => code === Number(pair));
+      const next = found >= 0 ? found : simulatorMenu.findIndex(([code]) => code === Number(digit));
+      if (next >= 0) sim.menu = next;
+      sim.menuEntry = pair === '2' ? '2' : '';
+    }
+    return;
+  }
+  if (sim.fm) return;
+  sim.entry += digit;
+  if (sim.entry.length < (sim.vfo ? 6 : 3)) return;
+  const number = Number(sim.entry);
+  sim.entry = '';
+  if (sim.vfo) {
+    const hz = number * 1000;
+    if ((hz >= 130e6 && hz <= 176e6) || (hz >= 400e6 && hz <= 521e6)) sim.frequencies[sim.line] = hz;
+    else sim.notice = 'Częstotliwość poza pasmem';
   } else {
+    const index = sim.channels.findIndex((channel) => channel.number === number);
+    if (index >= 0) sim.indexes[sim.line] = index;
+    else sim.notice = `Kanał ${number} jest pusty`;
+  }
+}
+
+function simulatePtt(line) {
+  sim.line = line;
+  if (sim.fm) sim.fm = false;
+  sim.menu = null;
+  sim.editing = null;
+  sim.entry = '';
+  const label = `PTT ${line ? 'B' : 'A'}`;
+  if (!sim.vfo && sim.channels[sim.indexes[line]].txOff) {
+    sim.notice = `${label} · TX wyłączony na kanale`;
+    return;
+  }
+  sim.notice = `${label} · symulacja TX`;
+  sim.transmitting = line;
+  sim.txTimer = setTimeout(() => {
+    sim.transmitting = null;
+    sim.notice = '';
+    renderSimulator();
+  }, 850);
+}
+
+function useSimulatorKey(button, longPress) {
+  const {action, digit} = button.dataset;
+  if (!sim.on && action !== 'power' && action !== 'menu') return;
+  if (sim.on && sim.lock && !['power', 'lock', 'ptt-a', 'ptt-b', 'call', 'moni'].includes(action)) {
+    sim.notice = 'Klawiatura zablokowana';
+    renderSimulator();
+    return;
+  }
+  sim.notice = '';
+  clearTimeout(sim.txTimer);
+  sim.transmitting = null;
+  if (sim.timer !== null) {
     stopScan();
-    if (action === 'line') sim.line = 1 - sim.line;
-    if (action === 'display') sim.showFrequency = !sim.showFrequency;
-    if (action === 'menu') {
-      if (sim.menu) sim.showFrequency = !sim.showFrequency;
-      sim.menu = !sim.menu;
+    if (!['power', 'ptt-a', 'ptt-b'].includes(action)) return;
+  }
+  switch (action) {
+    case 'power':
+      sim.on = !sim.on;
+      sim.menu = null;
+      sim.editing = null;
+      sim.entry = '';
+      sim.fm = false;
+      sim.monitor = false;
+      sim.light = false;
+      sim.reverse = false;
+      if (sim.on && sim.bootSwitch) sim.vfo = !sim.vfo;
+      sim.bootSwitch = false;
+      break;
+    case 'menu':
+      if (!sim.on) {
+        sim.bootSwitch = !sim.bootSwitch;
+      } else if (sim.menu === null) {
+        sim.fm = false;
+        sim.entry = '';
+        sim.menuEntry = '';
+        sim.menu = 0;
+      } else {
+        const [number] = simulatorMenu[sim.menu];
+        if (sim.editing === null) sim.editing = sim.values.get(number);
+        else {
+          sim.values.set(number, sim.editing);
+          sim.editing = null;
+          sim.notice = 'Zapisano ustawienie symulatora';
+        }
+      }
+      break;
+    case 'line':
+      if (sim.menu !== null) {
+        sim.menu = null;
+        sim.editing = null;
+      } else if (sim.entry) sim.entry = '';
+      else if (!sim.fm) sim.line = 1 - sim.line;
+      break;
+    case 'next':
+    case 'prev': {
+      const step = action === 'next' ? 1 : -1;
+      sim.entry = '';
+      sim.menuEntry = '';
+      if (sim.menu === null) stepSimulator(step);
+      else if (sim.editing !== null) sim.editing = cycle(sim.editing, step, simulatorMenu[sim.menu][2].length);
+      else sim.menu = cycle(sim.menu, step, simulatorMenu.length);
+      break;
     }
-    if (action === 'exit') sim.menu = false;
-    if (action === 'next' || action === 'prev') {
-      if (sim.menu) sim.showFrequency = !sim.showFrequency;
-      else advanceChannel(action === 'next' ? 1 : -1);
-    }
-    if (action === 'ptt') {
-      sim.menu = false;
-      sim.message = `PTT ${sim.line ? 'B' : 'A'} · symulacja`;
-    }
+    case 'digit': enterSimulatorDigit(digit); break;
+    case 'scan':
+      sim.menu = null;
+      sim.editing = null;
+      sim.entry = '';
+      if (sim.fm) stepSimulator(1);
+      else if (longPress) {
+        if (sim.vfo || sim.channels.some((channel) => channel.scan)) sim.timer = setInterval(() => stepSimulator(1, true), 850);
+        else sim.notice = 'Brak kanałów do skanowania';
+      } else sim.reverse = !sim.reverse;
+      break;
+    case 'lock':
+      if (longPress) sim.lock = !sim.lock;
+      else if (!sim.lock) sim.values.set(2, 1 - sim.values.get(2));
+      break;
+    case 'call':
+      sim.fm = !sim.fm;
+      sim.menu = null;
+      sim.editing = null;
+      sim.entry = '';
+      break;
+    case 'moni':
+      if (longPress) sim.monitor = !sim.monitor;
+      else sim.light = !sim.light;
+      break;
+    case 'ptt-a': simulatePtt(0); break;
+    case 'ptt-b': simulatePtt(1); break;
   }
   renderSimulator();
+}
+
+let pressedSimulatorKey = null;
+radioPanel.addEventListener('pointerdown', (event) => {
+  const button = event.target.closest('button');
+  pressedSimulatorKey = button?.hasAttribute('data-hold') ? {button, time: performance.now()} : null;
+});
+radioPanel.addEventListener('pointercancel', () => { pressedSimulatorKey = null; });
+radioPanel.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const held = pressedSimulatorKey?.button === button && performance.now() - pressedSimulatorKey.time >= 650;
+  pressedSimulatorKey = null;
+  useSimulatorKey(button, held);
+});
+radioPanel.addEventListener('keydown', (event) => {
+  const button = event.target.closest('button[data-hold]');
+  if (button && event.shiftKey && ['Enter', ' '].includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) useSimulatorKey(button, true);
+  }
 });
 
 let activeRecorder;

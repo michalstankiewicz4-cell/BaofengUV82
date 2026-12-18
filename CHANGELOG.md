@@ -1,5 +1,11 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.4.0
+
+- Odwzorowano układ klawiatury i podwójne PTT modelu UV-82, dodano dwuwierszowy ekran segmentowy oraz symulację MR, VFO, FM i ustawień menu.
+- W Warsztacie radiowym umieszczono nagrywanie po lewej i symulator po prawej.
+- Zaktualizowano miniaturę udostępniania i jej podpis „Edytor kanałów”.
+
 ## 1.3.0
 
 - Dodano edytor kanałów z odczytem, edycją, eksportem i zapisem zmian w przeglądarce. Import istniejących obrazów `.img` jest opcjonalny.
