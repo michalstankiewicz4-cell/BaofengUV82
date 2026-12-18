@@ -201,7 +201,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.5.0</p>
+    <p class="version">Wersja 1.6.0</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -362,6 +362,7 @@
           <p>Użyj pokrętła, aby włączyć lub wyłączyć symulator. <strong>EXIT/AB</strong> zmienia aktywny wiersz. W trybie kanałów wpisz trzy cyfry, np. 011, albo wybierz kanał strzałkami.</p>
           <p>Przytrzymaj <strong>* SCAN</strong>, aby zacząć skanowanie, lub <strong>#</strong>, aby założyć i zdjąć blokadę. Z klawiatury komputera przy tych przyciskach działa <kbd>Shift</kbd> + <kbd>Enter</kbd>. Krótkie naciśnięcie gwiazdki przełącza rewers, a krzyżyka — moc.</p>
           <p><strong>MENU</strong> otwiera ustawienia. Wybierz pozycję strzałkami lub cyframi, naciśnij MENU, zmień wartość i potwierdź przez MENU. Aby przejść między MR i VFO, wyłącz symulator, naciśnij MENU, a następnie włącz pokrętło.</p>
+          <p>W pozycji <strong>8 BEEP</strong> włącz (<strong>ON</strong>) lub wyłącz (<strong>OFF</strong>) krótki dźwięk naciskania klawiszy symulatora. Zmiana działa po zatwierdzeniu przez MENU.</p>
           <p>Kolor LCD ustawisz w pozycjach <strong>29 WT-LED</strong> (czuwanie), <strong>30 RX-LED</strong> (odbiór) i <strong>31 TX-LED</strong> (nadawanie). Wybieraj strzałkami między niebieskim, pomarańczowym, fioletowym i wyłączonym podświetleniem. Zmianę koloru widać od razu podczas edycji.</p>
           <p><strong>CALL</strong> przełącza symulowany odbiornik FM, <strong>MONI</strong> zapala latarkę, a <strong>PTT A/B</strong> pokazuje stan nadawania na odpowiednim wierszu. Wszystkie przyciski sterują tylko symulatorem.</p>
           <p><a href="https://www.balloonfiesta.com/wp-content/uploads/2025/05/Baofeng_Radio_Manual.pdf#page=17">Instrukcja przycisków UV-82</a></p>
@@ -406,7 +407,7 @@
                 <button class="radio-key" type="button" data-action="digit" data-digit="6" data-tip="W menu wybiera ABR, czyli czas podświetlenia.">6<small>ABR</small></button>
                 <button class="radio-key" type="button" data-action="digit" data-digit="0" data-tip="W menu wybiera SQL, czyli blokadę szumów.">0<small>SQL</small></button>
                 <button class="radio-key" type="button" data-action="digit" data-digit="7" data-tip="W menu wybiera TDR, czyli naprzemienny nasłuch A i B.">7<small>TDR</small></button>
-                <button class="radio-key" type="button" data-action="digit" data-digit="8" data-tip="W menu wybiera BEEP, czyli dźwięk klawiszy.">8<small>BEEP</small></button>
+                <button class="radio-key" type="button" data-action="digit" data-digit="8" data-tip="W menu otwiera pozycję 8 BEEP, która włącza lub wyłącza dźwięk klawiszy.">8<small>BEEP</small></button>
                 <button class="radio-key" type="button" data-action="digit" data-digit="9" data-tip="W menu wybiera TOT, czyli limit czasu nadawania.">9<small>TOT</small></button>
                 <button class="radio-key" type="button" data-action="lock" data-hold aria-pressed="false" data-tip="Kliknij, aby przełączyć moc. Przytrzymaj, aby założyć lub zdjąć blokadę.">#<small>LOCK</small></button>
               </div>
@@ -1301,6 +1302,7 @@ updateProgram();
 
 const radioPanel = get('sim-buttons');
 const simStatus = get('sim-readout');
+const beepMenu = 8;
 const backlightMenu = {standby: 29, receive: 30, transmit: 31};
 const backlightColors = ['OFF', 'BLUE', 'ORANGE', 'PURPLE'];
 const simulatorMenu = [
@@ -1312,7 +1314,7 @@ const simulatorMenu = [
   [5, 'WN', ['WIDE', 'NARR'], 1],
   [6, 'ABR', ['OFF', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 5],
   [7, 'TDR', ['OFF', 'ON'], 0],
-  [8, 'BEEP', ['OFF', 'ON'], 1],
+  [beepMenu, 'BEEP', ['OFF', 'ON'], 1],
   [9, 'TOT', ['15', '30', '45', '60', '90', '120'], 2],
   [21, 'MDF-A', ['FREQ', 'NAME', 'CH'], 0],
   [22, 'MDF-B', ['FREQ', 'NAME', 'CH'], 0],
@@ -1521,6 +1523,34 @@ function simulatePtt(line) {
   }, 850);
 }
 
+let keypadAudio;
+
+async function playKeypadBeep() {
+  const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+  if (!AudioContext) return;
+  try {
+    keypadAudio ??= new AudioContext();
+    if (keypadAudio.state !== 'running') await keypadAudio.resume();
+    const start = keypadAudio.currentTime;
+    const end = start + 0.055;
+    const tone = keypadAudio.createOscillator();
+    const gain = keypadAudio.createGain();
+    tone.frequency.value = 1100;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.08, start + 0.004);
+    gain.gain.linearRampToValueAtTime(0, end);
+    tone.connect(gain).connect(keypadAudio.destination);
+    tone.addEventListener('ended', () => {
+      tone.disconnect();
+      gain.disconnect();
+    }, {once: true});
+    tone.start(start);
+    tone.stop(end);
+  } catch {
+    // Audio availability does not affect simulator controls.
+  }
+}
+
 function useSimulatorKey(button, longPress) {
   const {action, digit} = button.dataset;
   if (!sim.on && action !== 'power' && action !== 'menu') return;
@@ -1529,6 +1559,7 @@ function useSimulatorKey(button, longPress) {
     renderSimulator();
     return;
   }
+  if (sim.on && sim.values.get(beepMenu) === 1 && button.classList.contains('radio-key')) playKeypadBeep();
   sim.notice = '';
   clearTimeout(sim.txTimer);
   sim.transmitting = null;

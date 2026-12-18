@@ -1,5 +1,9 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.6.0
+
+- Dodano dźwięk klawiatury symulatora sterowany ustawieniem 8 BEEP (ON/OFF) z menu radia.
+
 ## 1.5.0
 
 - Dodano podgląd i zapis koloru LCD w menu 29 WT-LED, 30 RX-LED i 31 TX-LED symulatora.
