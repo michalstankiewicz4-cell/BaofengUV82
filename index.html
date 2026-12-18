@@ -3,7 +3,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Laboratorium UV‑82</title>
+<title>Baofeng UV-82 – porównywarka obrazów .img</title>
+<meta name="description" content="Otwórz i porównaj kopie pamięci Baofeng UV-82. Sprawdź częstotliwości RX i TX, nazwy kanałów, ustawienia skanowania i różnice bajt po bajcie.">
+<link rel="canonical" href="https://michalstankiewicz4-cell.github.io/BaofengUV82/">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:site_name" content="Laboratorium UV-82">
+<meta property="og:url" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/">
+<meta property="og:title" content="Laboratorium UV-82 – porównaj obrazy .img">
+<meta property="og:description" content="Zobacz, co zapisano w pamięci Baofeng UV-82. Porównaj dwa pliki .img i sprawdź różnice w kanałach bezpośrednio w przeglądarce.">
+<meta property="og:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Porównaj obrazy .img.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Laboratorium UV-82 – porównaj obrazy .img">
+<meta name="twitter:description" content="Odczytaj kanały Baofeng UV-82 i zobacz różnice między kopiami pamięci.">
+<meta name="twitter:image" content="https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg">
+<meta name="twitter:image:alt" content="Czarny radiotelefon obok napisu Laboratorium UV-82. Porównaj obrazy .img.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Laboratorium UV-82",
+  "url": "https://michalstankiewicz4-cell.github.io/BaofengUV82/",
+  "description": "Porównywarka obrazów pamięci dla radiotelefonu Baofeng UV-82.",
+  "inLanguage": "pl",
+  "applicationCategory": "UtilitiesApplication",
+  "browserRequirements": "JavaScript",
+  "isAccessibleForFree": true,
+  "image": "https://michalstankiewicz4-cell.github.io/BaofengUV82/laboratorium-uv82-social.jpg"
+}
+</script>
 <style>
   :root { color-scheme: dark; --bg: #10191c; --panel: #182529; --edge: #34494e; --muted: #acc0c0; --text: #eef5f2; --mint: #ade4c4; --amber: #ffce80; --rose: #ffc3b5; font: 16px/1.5 system-ui, sans-serif; }
   * { box-sizing: border-box; }
@@ -15,6 +48,8 @@
   h2 { font-size: 1.18rem; letter-spacing: -.02em; }
   h3 { font-size: 1rem; }
   header p { color: var(--muted); margin-top: 10px; }
+  header .version { margin-top: 5px; font-size: .85rem; }
+  .instructions p { margin-top: 8px; color: var(--muted); max-width: 76ch; }
   .files, .details, .bytes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .card { padding: 17px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; min-width: 0; }
   section.card { margin-top: 14px; }
@@ -65,7 +100,8 @@
 <main>
   <header>
     <h1>Laboratorium UV‑82</h1>
-    <p>Odczytaj pamięć kanałów z obrazu .img i zobacz, które bajty zmieniły się między kopiami.</p>
+    <p class="version">Wersja 1.1.0</p>
+    <p>Otwórz kopię pamięci Baofeng UV-82, aby zobaczyć kanały, częstotliwości i ustawienia skanowania. Wczytaj dwa obrazy, aby porównać je bajt po bajcie.</p>
   </header>
 
   <div class="files">
@@ -116,6 +152,12 @@
       </div>
     </section>
   </div>
+
+  <section class="card instructions" aria-labelledby="img-help-title">
+    <h2 id="img-help-title">Jak uzyskać obraz Baofeng UV-82?</h2>
+    <p>Podłącz radio kablem USB do programowania. Odczytaj konfigurację i zapisz ją jako plik <code>.img</code> i otwórz go w Laboratorium.</p>
+    <p>Do porównania możesz zmienić nazwę jednego kanału, zapisać osobną kopię i otworzyć oba pliki na tej stronie.</p>
+  </section>
 
   <footer>
     Format pliku dla modelu Baofeng UV‑82. Wartość TX pochodzi z rekordu kanału. Narzędzie obejmuje rekordy kanałów oraz teksty startowe i identyfikator firmware.
