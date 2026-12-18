@@ -1,5 +1,9 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.5.0
+
+- Dodano podgląd i zapis koloru LCD w menu 29 WT-LED, 30 RX-LED i 31 TX-LED symulatora.
+
 ## 1.4.0
 
 - Odwzorowano układ klawiatury i podwójne PTT modelu UV-82, dodano dwuwierszowy ekran segmentowy oraz symulację MR, VFO, FM i ustawień menu.

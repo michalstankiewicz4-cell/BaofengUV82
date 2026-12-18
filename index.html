@@ -127,8 +127,10 @@
   .radio[data-monitor=true] .radio-led { background: #a4ff97; box-shadow: 0 0 10px 2px #61e472; }
   .radio[data-light=true] .radio-flash { background: #fff9db; box-shadow: 0 0 13px 4px #fff5b4; }
   .lcd-bezel { padding: 5px; border: 1px solid #0a1112; border-radius: 9px; background: #151d1f; box-shadow: inset 0 0 5px #05090b, 0 1px 1px #6c7d7e5c; }
-  .radio-screen { --ink: #172243; padding: 5px 6px 6px; border: 1px solid #8490b0; border-radius: 5px; background: radial-gradient(ellipse at 50% 38%, #c1ccf6, #a5b4e4 80%); box-shadow: inset 0 2px 8px #2c395a6b; color: var(--ink); }
-  .radio[data-tx=true] .radio-screen { background: radial-gradient(ellipse at 50% 38%, #ffe1a0, #eab67c 83%); --ink: #382516; }
+  .radio-screen { --ink: #2b2042; --lcd-center: #d7cdf8; --lcd-edge: #ae9bd8; padding: 5px 6px 6px; border: 1px solid #8490b0; border-radius: 5px; background: radial-gradient(ellipse at 50% 38%, var(--lcd-center), var(--lcd-edge) 82%); box-shadow: inset 0 2px 8px #2c395a6b; color: var(--ink); }
+  .radio-screen[data-color=blue] { --ink: #152e47; --lcd-center: #bcefff; --lcd-edge: #79b8e4; }
+  .radio-screen[data-color=orange] { --ink: #382516; --lcd-center: #ffe1a8; --lcd-edge: #eeab64; }
+  .radio-screen[data-color=off] { --ink: #26332c; --lcd-center: #b2bdb0; --lcd-edge: #87988d; }
   .radio-screen[data-off=true] { background: #646d71; border-color: #515b5c; }
   .radio-screen[data-off=true] > * { visibility: hidden; }
   .lcd-indicators { display: flex; height: 13px; align-items: center; gap: 5px; font: 750 .48rem ui-monospace, Consolas, monospace; letter-spacing: .015em; }
@@ -199,7 +201,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.4.0</p>
+    <p class="version">Wersja 1.5.0</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -360,6 +362,7 @@
           <p>Użyj pokrętła, aby włączyć lub wyłączyć symulator. <strong>EXIT/AB</strong> zmienia aktywny wiersz. W trybie kanałów wpisz trzy cyfry, np. 011, albo wybierz kanał strzałkami.</p>
           <p>Przytrzymaj <strong>* SCAN</strong>, aby zacząć skanowanie, lub <strong>#</strong>, aby założyć i zdjąć blokadę. Z klawiatury komputera przy tych przyciskach działa <kbd>Shift</kbd> + <kbd>Enter</kbd>. Krótkie naciśnięcie gwiazdki przełącza rewers, a krzyżyka — moc.</p>
           <p><strong>MENU</strong> otwiera ustawienia. Wybierz pozycję strzałkami lub cyframi, naciśnij MENU, zmień wartość i potwierdź przez MENU. Aby przejść między MR i VFO, wyłącz symulator, naciśnij MENU, a następnie włącz pokrętło.</p>
+          <p>Kolor LCD ustawisz w pozycjach <strong>29 WT-LED</strong> (czuwanie), <strong>30 RX-LED</strong> (odbiór) i <strong>31 TX-LED</strong> (nadawanie). Wybieraj strzałkami między niebieskim, pomarańczowym, fioletowym i wyłączonym podświetleniem. Zmianę koloru widać od razu podczas edycji.</p>
           <p><strong>CALL</strong> przełącza symulowany odbiornik FM, <strong>MONI</strong> zapala latarkę, a <strong>PTT A/B</strong> pokazuje stan nadawania na odpowiednim wierszu. Wszystkie przyciski sterują tylko symulatorem.</p>
           <p><a href="https://www.balloonfiesta.com/wp-content/uploads/2025/05/Baofeng_Radio_Manual.pdf#page=17">Instrukcja przycisków UV-82</a></p>
         </div>
@@ -1298,6 +1301,8 @@ updateProgram();
 
 const radioPanel = get('sim-buttons');
 const simStatus = get('sim-readout');
+const backlightMenu = {standby: 29, receive: 30, transmit: 31};
+const backlightColors = ['OFF', 'BLUE', 'ORANGE', 'PURPLE'];
 const simulatorMenu = [
   [0, 'SQL', Array.from({length: 10}, (_, index) => String(index)), 3],
   [1, 'STEP', ['2.5', '5', '6.25', '10', '12.5', '25'], 2],
@@ -1311,7 +1316,11 @@ const simulatorMenu = [
   [9, 'TOT', ['15', '30', '45', '60', '90', '120'], 2],
   [21, 'MDF-A', ['FREQ', 'NAME', 'CH'], 0],
   [22, 'MDF-B', ['FREQ', 'NAME', 'CH'], 0],
+  [backlightMenu.standby, 'WT-LED', backlightColors, 3],
+  [backlightMenu.receive, 'RX-LED', backlightColors, 1],
+  [backlightMenu.transmit, 'TX-LED', backlightColors, 2],
 ];
+const menuNumberPrefixes = new Set(simulatorMenu.filter(([number]) => number >= 10).map(([number]) => String(number)[0]));
 const sim = {
   on: true, line: 0, channels: [], indexes: [0, 1], vfo: false, bootSwitch: false, frequencies: [145500000, 446006250],
   fm: false, fmHz: 98800000, reverse: false, lock: false, light: false, monitor: false, transmitting: null, txTimer: null,
@@ -1389,7 +1398,12 @@ function renderSimulator() {
   const screen = get('sim-screen');
   const tx = sim.on && sim.transmitting !== null;
   const scanning = sim.timer !== null;
+  const [menuNumber, , choices] = simulatorMenu[sim.menu] ?? [];
+  const stateBacklight = tx ? backlightMenu.transmit : sim.monitor ? backlightMenu.receive : backlightMenu.standby;
+  const isEditingBacklight = choices === backlightColors && sim.editing !== null;
+  const colorIndex = isEditingBacklight ? sim.editing : sim.values.get(stateBacklight);
   screen.dataset.off = String(!sim.on);
+  screen.dataset.color = backlightColors[colorIndex].toLowerCase();
   radioPanel.dataset.tx = String(tx);
   radioPanel.dataset.light = String(sim.on && sim.light);
   radioPanel.dataset.monitor = String(sim.on && sim.monitor && !tx);
@@ -1410,9 +1424,9 @@ function renderSimulator() {
     marks = ['', ''];
     mode = 'Radio FM';
   } else if (sim.menu !== null) {
-    const [number, title, values] = simulatorMenu[sim.menu];
-    lines = [[title, false], [values[sim.editing ?? sim.values.get(number)], false]];
-    marks = [String(number).padStart(2, '0'), ''];
+    const [, title] = simulatorMenu[sim.menu];
+    lines = [[title, false], [choices[sim.editing ?? sim.values.get(menuNumber)], false]];
+    marks = [String(menuNumber).padStart(2, '0'), ''];
     mode = 'MENU';
   }
   lines.forEach(([value, frequency], line) => {
@@ -1466,7 +1480,8 @@ function enterSimulatorDigit(digit) {
       const found = simulatorMenu.findIndex(([code]) => code === Number(pair));
       const next = found >= 0 ? found : simulatorMenu.findIndex(([code]) => code === Number(digit));
       if (next >= 0) sim.menu = next;
-      sim.menuEntry = pair === '2' ? '2' : '';
+      const selectedNumber = found >= 0 ? pair : digit;
+      sim.menuEntry = menuNumberPrefixes.has(selectedNumber) ? selectedNumber : '';
     }
     return;
   }
