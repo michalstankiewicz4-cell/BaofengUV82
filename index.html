@@ -29,7 +29,7 @@
   "@type": "WebApplication",
   "name": "Laboratorium UV-82",
   "url": "https://michalstankiewicz4-cell.github.io/BaofengUV82/",
-  "description": "Porównywarka obrazów pamięci dla radiotelefonu Baofeng UV-82.",
+  "description": "Edytor kanałów i porównywarka kopii pamięci dla radiotelefonu Baofeng UV-82.",
   "inLanguage": "pl",
   "applicationCategory": "UtilitiesApplication",
   "browserRequirements": "JavaScript",
@@ -116,6 +116,7 @@
   .ptt-rocker { display: grid; gap: 2px; }
   .ptt-rocker button { height: 37px; border-radius: 6px 2px 2px 6px; }
   .radio-side button[data-action=call] { color: #ffba94; }
+  .radio button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .radio button:active { transform: translateY(1px); box-shadow: inset 0 1px 3px #0009; }
   .radio-brand { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; padding: 0 2px; color: #dce6e4; font-weight: 850; font-size: .86rem; letter-spacing: .06em; }
   .radio-brand small { font: 700 .61rem ui-monospace, Consolas, monospace; letter-spacing: 0; }
@@ -201,7 +202,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.6.1</p>
+    <p class="version">Wersja 1.7.0</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -295,8 +296,8 @@
     <section class="card instructions" aria-labelledby="program-title">
       <div class="heading-row"><h2 id="program-title">Edytor kanałów UV-82</h2><button class="help-button" type="button" aria-label="Pomoc z edycją i zapisem kanałów" aria-expanded="false" aria-controls="help-program">[?]</button></div>
       <div class="help-panel" id="help-program" hidden>
-        <p>„Zapisz w projekcie” aktualizuje roboczą kopię. Możesz edytować kolejne kanały, pobrać projekt albo wrócić do ustawień kanału z kopii bazowej.</p>
-        <p>„Zapisz zmienione kanały” wysyła zatwierdzone zmiany do radia po sprawdzeniu identyfikatora oraz stanu edytowanych kanałów. Po zapisie ponownie włącz radio i porównaj jego nowy odczyt z projektem.</p>
+        <p>„Zapisz w projekcie” aktualizuje roboczą kopię. Przejście do innego kanału też zapisuje zmiany w projekcie. Możesz edytować kolejne kanały, pobrać projekt albo wrócić do ustawień kanału z kopii bazowej.</p>
+        <p>„Zapisz zmienione kanały” wysyła zatwierdzone zmiany do radia po sprawdzeniu identyfikatora oraz stanu edytowanych kanałów. Po zapisie ponownie włącz radio i odczytaj je. Projekt zostaje zachowany, a komunikat „Brak różnic w kanałach” potwierdza zgodność z radiem.</p>
         <p>Domyślnie nowy kanał służy do odbioru. Przy oddzielnej częstotliwości TX wpisz pełną częstotliwość nadawania w MHz. Tony CTCSS/DCS można wybrać osobno dla RX i TX. Ton RX wycisza sygnały, które go nie zawierają.</p>
       </div>
       <p id="editor-source" class="meta"></p>
@@ -318,6 +319,7 @@
           <button id="editor-apply" type="submit" data-tip="Zapisz wartości formularza w kopii roboczej.">Zapisz w projekcie</button>
           <button id="editor-restore" type="button" data-tip="Przywróć ustawienia tego kanału z obrazu bazowego.">Przywróć kanał</button>
           <button id="editor-remove" type="button" data-tip="Oznacz kanał jako pusty w projekcie.">Opróżnij kanał</button>
+          <button id="editor-discard" type="button" data-tip="Usuń kopię roboczą i wróć do obrazu bazowego.">Odrzuć projekt</button>
           <a id="editor-download" data-tip="Pobierz projekt w formacie .img." hidden>Pobierz projekt .img</a>
         </div>
       </form>
@@ -744,7 +746,7 @@ fileInputs.forEach((input, index) => {
   input.addEventListener('change', async () => {
     const [file] = input.files;
     if (!file) return;
-    if (loadedImages.some((image) => image?.description === 'Dane demonstracyjne')) resetFiles(input);
+    if (loadedImages.some(isDemo)) resetFiles(input);
     const revision = ++revisions[index];
     loadedImages[index] = null;
     errors[index] = '';
@@ -818,34 +820,53 @@ const UV82_PLACEHOLDER_ID = [0xAA, 0x30, 0x79, 0x04, 0x00, 0x05, 0x20, 0xDD];
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const bytesEqual = (left, right) => left.length === right.length && left.every((byte, index) => byte === right[index]);
 
+function withTimeout(promise, milliseconds, message) {
+  let timeout;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timeout = setTimeout(() => reject(Object.assign(new Error(message), {timedOut: true})), milliseconds);
+    }),
+  ]).finally(() => clearTimeout(timeout));
+}
+
 class CloneConnection {
   constructor(reader, writer) {
     this.reader = reader;
     this.writer = writer;
     this.incoming = [];
+    this.pendingRead = null;
+    this.ackPending = false;
   }
 
   async send(bytes) {
-    await this.writer.write(Uint8Array.from(bytes));
+    await withTimeout(this.writer.write(Uint8Array.from(bytes)), 3000, 'Port nie przyjmuje danych. Sprawdź, czy wybrano port kabla USB–K1.');
   }
 
-  async receive(size) {
+  async receive(size, milliseconds = 1700) {
     while (this.incoming.length < size) {
-      let timeout;
-      try {
-        const {value, done} = await Promise.race([
-          this.reader.read(),
-          new Promise((_, reject) => {
-            timeout = setTimeout(() => reject(new Error('Brak odpowiedzi radia. Sprawdź zasilanie i osadzenie wtyczki USB–K1.')), 1700);
-          }),
-        ]);
-        if (done) throw new Error('Port został rozłączony.');
-        for (const byte of value) this.incoming.push(byte);
-      } finally {
-        clearTimeout(timeout);
-      }
+      // A read that outlives its timeout stays pending, so the next call must reuse it.
+      this.pendingRead ??= this.reader.read();
+      this.pendingRead.catch(() => {});
+      const {value, done} = await withTimeout(this.pendingRead, milliseconds, 'Brak odpowiedzi radia. Sprawdź zasilanie i osadzenie wtyczki USB–K1.');
+      this.pendingRead = null;
+      if (done) throw new Error('Port został rozłączony.');
+      for (const byte of value) this.incoming.push(byte);
     }
     return Uint8Array.from(this.incoming.splice(0, size));
+  }
+
+  // The radio answers the ACK that ends a block read. Reads collect that answer with the next command,
+  // so it must be consumed before a write. Otherwise it passes for the confirmation of the first block.
+  async settleReads() {
+    if (!this.ackPending) return;
+    this.ackPending = false;
+    try {
+      await this.receive(1, 1000);
+    } catch (error) {
+      if (!error.timedOut) throw error;
+    }
+    if (this.incoming.length) throw new Error('Radio wysłało nieoczekiwane dane przed zapisem. Nic nie zostało zapisane.');
   }
 
   async expectAck(message) {
@@ -876,11 +897,13 @@ class CloneConnection {
     if (!bytesEqual(header, [0x58, ...suffix])) throw new Error(`Niezgodna odpowiedź dla bloku 0x${hex(address, 4)}.`);
     const bytes = await this.receive(length);
     await this.send([CLONE_ACK]);
+    this.ackPending = true;
     await delay(50);
     return bytes;
   }
 
   async writeBlock(address, bytes) {
+    await this.settleReads();
     await this.send([0x58, address >> 8, address & 255, bytes.length, ...bytes]);
     await delay(50);
     await this.expectAck(`Radio odrzuciło zapis 0x${hex(address, 4)}.`);
@@ -922,20 +945,32 @@ class CloneConnection {
 }
 
 async function serialSession(port, task) {
-  await port.open({baudRate: 9600, bufferSize: 1024});
+  try {
+    await port.open({baudRate: 9600, bufferSize: 1024});
+  } catch (error) {
+    if (error.name === 'NetworkError') throw new Error('Nie można otworzyć portu. Zamknij inne programy, które go używają, i podłącz kabel ponownie.');
+    if (error.name === 'InvalidStateError') throw new Error('Port jest już otwarty na tej stronie. Odśwież stronę i spróbuj ponownie.');
+    throw error;
+  }
   let reader;
   let writer;
+  let failed = true;
   try {
     reader = port.readable.getReader();
     writer = port.writable.getWriter();
-    return await task(new CloneConnection(reader, writer));
+    const result = await task(new CloneConnection(reader, writer));
+    failed = false;
+    return result;
   } finally {
+    // A stuck driver must not keep the page busy forever.
+    const settle = (promise) => withTimeout(promise, 2000, '').catch(() => {});
+    if (failed && writer) await settle(writer.abort());
     if (reader) {
-      await reader.cancel().catch(() => {});
+      await settle(reader.cancel());
       reader.releaseLock();
     }
     writer?.releaseLock();
-    await port.close().catch(() => {});
+    await settle(port.close());
   }
 }
 
@@ -957,11 +992,17 @@ function backupFile(bytes) {
   return new Blob([bytes, METADATA_MARKER, metadata], {type: 'application/octet-stream'});
 }
 
+function sameRadio({bytes: a}, {bytes: b}) {
+  return bytesEqual(a.subarray(0, 8), b.subarray(0, 8)) &&
+    bytesEqual(a.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), b.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14));
+}
+
+function sameChannel(left, right) {
+  return bytesEqual(left.record, right.record) && bytesEqual(left.nameBytes, right.nameBytes);
+}
+
 function channelPlan(base, target) {
-  const a = base.bytes;
-  const b = target.bytes;
-  if (!bytesEqual(a.subarray(0, 8), b.subarray(0, 8)) ||
-      !bytesEqual(a.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), b.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14))) {
+  if (!sameRadio(base, target)) {
     throw new Error('Ten obraz ma inny identyfikator radia lub firmware. Przygotuj plik na podstawie bieżącej kopii odczytanej przez USB.');
   }
   return target.channels.filter((channel) => {
@@ -998,6 +1039,10 @@ let serialPort = null;
 let serialBusy = false;
 let programRevision = 0;
 let editorBase = null;
+let projectImported = false;
+let projectUnsaved = false;
+let editorSnapshot = '';
+let editorShown = 0;
 const editorNumber = get('edit-number');
 const editorDuplex = get('edit-duplex');
 const editorDownload = get('editor-download');
@@ -1047,10 +1092,19 @@ function setEditorDisabled() {
   const unavailable = !editorBase || serialBusy;
   get('editor-fields').disabled = unavailable;
   get('editor-apply').disabled = unavailable;
-  get('editor-restore').disabled = unavailable || !programImage;
+  get('editor-restore').disabled = unavailable;
+  get('editor-discard').disabled = unavailable || !programImage;
   const channel = (programImage ?? editorBase)?.channels[Number(editorNumber.value)];
   get('editor-remove').disabled = unavailable || !channel || channel.empty;
 }
+
+function editorState() {
+  return JSON.stringify(Array.from(get('channel-editor').querySelectorAll('input, select'))
+    .filter((field) => field !== editorNumber)
+    .map((field) => field.type === 'checkbox' ? field.checked : field.value));
+}
+
+const editorDirty = () => Boolean(editorBase) && editorState() !== editorSnapshot;
 
 function renderEditorChannel() {
   const channel = (programImage ?? editorBase)?.channels[Number(editorNumber.value)];
@@ -1072,6 +1126,8 @@ function renderEditorChannel() {
     setSavedOption(get(id), value, value === 65535 ? 'Brak · wartość z kopii' : `Wartość z kopii (0x${hex(value, 4)})`);
   }
   syncTxField();
+  editorShown = channel.number;
+  editorSnapshot = editorState();
 }
 
 function refreshEditor(preferred = Number(editorNumber.value)) {
@@ -1080,7 +1136,7 @@ function refreshEditor(preferred = Number(editorNumber.value)) {
     new Option(`${channel.number} · ${channel.empty ? 'Pusty' : channel.name || showFrequency(channel.rx) + ' MHz'}`, channel.number)));
   editorNumber.value = String(preferred);
   get('editor-source').textContent = source ? `Kopia robocza: ${source.name}.` : 'Otwórz obraz bazowy albo odczytaj konfigurację radia w zakładce „Kopie i porównanie”.';
-  if (programImage && editorBase?.description !== 'Dane demonstracyjne') {
+  if (programImage && !isDemo(editorBase)) {
     attachDownload(editorDownload, backupFile(programImage.bytes), 'UV82-projekt.img');
   } else {
     releaseDownload(editorDownload);
@@ -1088,12 +1144,51 @@ function refreshEditor(preferred = Number(editorNumber.value)) {
   renderEditorChannel();
 }
 
+const isDemo = (image) => image?.description === 'Dane demonstracyjne';
+
+// Moves the project onto a fresh radio read. Only channels edited in the project are carried over,
+// so changes made on the radio itself survive. A file imported before the read is kept whole.
+function carryProject(live) {
+  if (projectImported) return {image: programImage, conflicts: []};
+  const bytes = live.bytes.slice();
+  const conflicts = [];
+  programImage.channels.forEach((channel, number) => {
+    const before = editorBase.channels[number];
+    const current = live.channels[number];
+    if (sameChannel(before, channel)) return;
+    if (!sameChannel(current, before) && !sameChannel(current, channel)) conflicts.push(number);
+    bytes.set(channel.record, channel.offset);
+    bytes.set(channel.nameBytes, channel.nameOffset);
+  });
+  return {image: buildImage(bytes, programImage.name, programImage.description), conflicts};
+}
+
 function updateEditorBase() {
-  const source = liveBackup ?? loadedImages[0] ?? loadedImages[1];
+  const source = liveBackup ?? loadedImages[0] ?? loadedImages[1] ?? null;
   if (editorBase === source) return;
-  if (!liveBackup && programImage) return;
+  const keepProject = programImage && !isDemo(editorBase);
+  if (keepProject && !liveBackup) return;
+  if (keepProject) {
+    if (!sameRadio(liveBackup, programImage)) {
+      setRadioStatus('editor-status', 'Odczytane radio różni się od radia z projektu. Pobierz projekt albo go odrzuć, aby edytować nową kopię.', true);
+      return;
+    }
+    const {image, conflicts} = carryProject(liveBackup);
+    editorBase = liveBackup;
+    programImage = image;
+    projectImported = false;
+    programRevision++;
+    setRadioStatus('editor-status', conflicts.length
+      ? `Projekt przeniesiony na nowy odczyt. Kanały zmienione też w radiu: ${conflicts.join(', ')}. Sprawdź je przed zapisem.`
+      : 'Projekt przeniesiony na nowy odczyt radia.', conflicts.length > 0);
+    refreshEditor();
+    updateProgram();
+    return;
+  }
   editorBase = source;
   programImage = null;
+  projectImported = false;
+  projectUnsaved = false;
   programRevision++;
   get('program-file').value = '';
   setRadioStatus('editor-status', '');
@@ -1146,7 +1241,7 @@ function recordFromEditor(channel) {
 }
 
 function saveEditorChannel(action) {
-  if (serialBusy || !editorBase) return;
+  if (serialBusy || !editorBase) return false;
   const working = programImage ?? editorBase;
   const index = Number(editorNumber.value);
   const channel = working.channels[index];
@@ -1160,18 +1255,26 @@ function saveEditorChannel(action) {
     } else {
       update = recordFromEditor(channel);
     }
+    if (action === 'restore' && !programImage) {
+      renderEditorChannel();
+      setRadioStatus('editor-status', `Kanał ${index} przywrócony z kopii bazowej.`);
+      return true;
+    }
     const bytes = working.bytes.slice();
     bytes.set(update.record, channel.offset);
     bytes.set(update.name, channel.nameOffset);
     programRevision++;
     get('program-file').value = '';
     programImage = buildImage(bytes, 'Projekt UV-82', 'Edytor kanałów');
+    projectUnsaved = !isDemo(editorBase);
     setRadioStatus('editor-status', `Kanał ${index} ${action === 'restore' ? 'przywrócony z kopii bazowej' : action === 'remove' ? 'opróżniony w projekcie' : 'zapisany w projekcie'}.`);
     setRadioStatus('program-status', '');
     refreshEditor(index);
     updateProgram();
+    return true;
   } catch (error) {
     setRadioStatus('editor-status', error.message, true);
+    return false;
   }
 }
 
@@ -1179,6 +1282,17 @@ initializeToneOptions(get('edit-rx-tone'));
 initializeToneOptions(get('edit-tx-tone'));
 editorDuplex.addEventListener('change', syncTxField);
 editorNumber.addEventListener('change', () => {
+  const next = Number(editorNumber.value);
+  const previous = editorShown;
+  if (editorDirty()) {
+    // Keep the typed values: store them in the project, or stay on the channel when they are invalid.
+    editorNumber.value = String(previous);
+    if (!saveEditorChannel('apply')) return;
+    editorNumber.value = String(next);
+    renderEditorChannel();
+    setRadioStatus('editor-status', `Zmiany kanału ${previous} zapisane w projekcie.`);
+    return;
+  }
   setRadioStatus('editor-status', '');
   renderEditorChannel();
 });
@@ -1188,6 +1302,26 @@ get('channel-editor').addEventListener('submit', (event) => {
 });
 get('editor-restore').addEventListener('click', () => saveEditorChannel('restore'));
 get('editor-remove').addEventListener('click', () => saveEditorChannel('remove'));
+get('editor-discard').addEventListener('click', () => {
+  if (serialBusy || !programImage) return;
+  if ((projectUnsaved || (editorDirty() && !isDemo(editorBase))) && !confirm('Odrzucić projekt? Niepobrane zmiany kanałów przepadną.')) return;
+  programImage = null;
+  editorBase = null;
+  updateEditorBase();
+  setRadioStatus('program-status', '');
+  setRadioStatus('editor-status', 'Projekt odrzucony.');
+});
+editorDownload.addEventListener('click', (event) => {
+  if (editorDirty()) {
+    event.preventDefault();
+    if (saveEditorChannel('apply')) setRadioStatus('editor-status', 'Zmiany z formularza dodane do projektu. Pobierz projekt ponownie.');
+    return;
+  }
+  projectUnsaved = false;
+});
+window.addEventListener('beforeunload', (event) => {
+  if (serialBusy || projectUnsaved || activeRecorder || (editorDirty() && !isDemo(editorBase))) event.preventDefault();
+});
 
 function setRadioStatus(id, message, error = false) {
   get(id).textContent = message;
@@ -1215,7 +1349,7 @@ function updateProgram() {
     const changes = channelPlan(liveBackup, programImage);
     const preview = changes.slice(0, 16).map((channel) => channel.number).join(', ');
     const remainder = changes.length > 16 ? ` i ${changes.length - 16} więcej` : '';
-    setRadioStatus('program-summary', changes.length ? `Do zapisu: ${changes.length}. Kanały ${preview}${remainder}.` : 'Brak różnic w kanałach.');
+    setRadioStatus('program-summary', changes.length ? `Do zapisu: ${changes.length}. Kanały ${preview}${remainder}.` : 'Brak różnic w kanałach. Projekt jest zgodny z odczytem radia.');
     get('serial-write').disabled = serialBusy || changes.length === 0;
     return changes;
   } catch (error) {
@@ -1225,6 +1359,10 @@ function updateProgram() {
 }
 
 get('serial-read').addEventListener('click', async () => {
+  if (!isDemo(editorBase) && editorDirty() && !saveEditorChannel('apply')) {
+    setRadioStatus('serial-status', `Popraw lub przywróć kanał ${editorShown} w edytorze przed odczytem radia. ${get('editor-status').textContent}`, true);
+    return;
+  }
   serialBusy = true;
   updateProgram();
   const progress = get('serial-progress');
@@ -1235,12 +1373,16 @@ get('serial-read').addEventListener('click', async () => {
     progress.value = 0;
     progress.hidden = false;
     const {bytes, writeAllowed} = await serialSession(port, (connection) => connection.readMemory((done, total) => { progress.value = done / total; }));
-    const name = `UV82-${new Date().toISOString().slice(0, 10)}.img`;
+    const now = new Date();
+    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()]
+      .map((part) => String(part).padStart(2, '0'));
+    const name = `UV82-${stamp.slice(0, 3).join('-')}-${stamp.slice(3).join('')}.img`;
     liveBackup = {...buildImage(bytes, name, 'Odczyt USB'), writeAllowed};
     serialPort = port;
     resetFiles();
     loadedImages[0] = liveBackup;
     selected = liveBackup.channels.find((channel) => !channel.empty)?.number ?? 0;
+    setRadioStatus('program-status', '');
     paint();
     attachDownload(get('backup-save'), backupFile(bytes), name);
     const firmwareStatus = writeAllowed ? `Identyfikator firmware: ${liveBackup.firmware}.` : 'Radio nie podało wersji firmware. Możesz pobrać kopię .img i przeglądać kanały.';
@@ -1267,6 +1409,8 @@ get('program-file').addEventListener('change', async (event) => {
     const imported = parseImage(bytes, file.name);
     if (liveBackup) channelPlan(liveBackup, imported);
     if (!liveBackup) editorBase = imported;
+    projectImported = !liveBackup;
+    projectUnsaved = false;
     programImage = imported;
     refreshEditor(imported.channels.find((channel) => !channel.empty)?.number ?? 0);
     setRadioStatus('editor-status', 'Obraz wczytany do edytora.');
@@ -1280,6 +1424,10 @@ get('program-file').addEventListener('change', async (event) => {
 });
 
 get('serial-write').addEventListener('click', async () => {
+  if (!serialBusy && editorDirty()) {
+    if (saveEditorChannel('apply')) setRadioStatus('program-status', 'Zmiany z formularza dodane do projektu. Sprawdź listę kanałów i wybierz zapis ponownie.');
+    return;
+  }
   const changes = updateProgram();
   if (serialBusy || changes.length === 0) return;
   const port = serialPort;

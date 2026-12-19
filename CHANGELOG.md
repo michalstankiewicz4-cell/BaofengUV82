@@ -1,5 +1,16 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.7.0
+
+- Poprawiono sprawdzanie potwierdzeń przy zapisie przez USB. Wcześniej odrzucenie ostatniego bloku mogło pozostać niezauważone.
+- Projekt zostaje zachowany po ponownym odczycie radia, także po przerwanym zapisie. Komunikat wskazuje kanały zmienione również w radiu.
+- Dodano przycisk „Odrzuć projekt” i ostrzeżenie przed zamknięciem strony podczas komunikacji z radiem, nagrywania lub z niepobranym projektem.
+- Projekt z danych demonstracyjnych nie blokuje już otwarcia własnego pliku w edytorze.
+- Dodano polskie komunikaty o zajętym porcie i limit czasu dla portu, który nie przyjmuje danych.
+- Nazwa kopii zawiera lokalną datę i godzinę.
+- Zmiany wpisane w formularzu nie giną przy zmianie kanału. Trafiają do projektu, a błędna wartość zatrzymuje na edytowanym kanale.
+- Dodano README, opis protokołu i listę poprawionych błędów. Zaktualizowano akcje w workflow GitHub Pages.
+
 ## 1.6.1
 
 - Dodano kopię konfiguracji dla zweryfikowanej odpowiedzi UV-82 z wartością `???????` w polu wersji firmware. Zapis przez USB wymaga rozpoznanej wersji firmware.
