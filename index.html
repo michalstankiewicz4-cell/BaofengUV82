@@ -202,7 +202,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.7.0</p>
+    <p class="version">Wersja 1.7.1</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -287,8 +287,8 @@
 
   <section class="card instructions" aria-labelledby="img-help-title">
     <h2 id="img-help-title">Jak uzyskać obraz Baofeng UV-82?</h2>
-    <p>Podłącz radio kablem USB do programowania. Odczytaj konfigurację i zapisz ją jako plik <code>.img</code> i otwórz go w Laboratorium.</p>
-    <p>W edytorze Laboratorium możesz też otworzyć obraz .img, zmienić kanały i pobrać osobną kopię bez instalowania dodatkowych programów.</p>
+    <p>Podłącz radio kablem USB do programowania i wybierz <strong>Odczytaj UV-82 przez USB</strong>, a następnie port COM kabla. Po odczycie wybierz <strong>Pobierz kopię .img</strong>. Plik możesz później otworzyć w Laboratorium bez podłączania radia.</p>
+    <p>W edytorze możesz też otworzyć obraz .img, zmienić kanały i pobrać osobną kopię bez instalowania dodatkowych programów.</p>
   </section>
   </div>
 
@@ -330,7 +330,7 @@
       <details id="program-import">
         <summary>Importuj przygotowany plik .img</summary>
         <label class="form-label" for="program-file">Obraz kanałów UV-82</label>
-        <input id="program-file" type="file" accept=".img" data-tip="Wczytaj projekt z Laboratorium lub kopię zapisaną wcześniej.">
+        <input id="program-file" type="file" accept=".img" data-tip="Wczytaj projekt z Laboratorium lub wcześniejszą kopię .img.">
       </details>
     </section>
     <section class="card instructions" aria-labelledby="firmware-title">
@@ -506,12 +506,12 @@ function parseImage(bytes, name) {
       const json = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       metadata = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(json));
     } catch {
-      throw new Error('Metadane obrazu są uszkodzone. Użyj innej kopii.');
+      throw new Error('Metadane obrazu są uszkodzone. Użyj innej kopii albo odczytaj radio ponownie.');
     }
     if (metadata?.vendor !== 'Baofeng' || metadata?.model !== 'UV-82') {
-      throw new Error('Wybierz obraz Baofeng UV-82.');
+      throw new Error('Ten obraz pochodzi z innego modelu. Wybierz obraz Baofeng UV-82.');
     }
-    return buildImage(bytes.subarray(0, size), name, 'Baofeng UV‑82 · metadane obrazu');
+    return buildImage(bytes.subarray(0, size), name, 'Baofeng UV‑82 · rozpoznany po metadanych');
   }
 
   const firmware = displayText(bytes.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14));
@@ -520,7 +520,7 @@ function parseImage(bytes, name) {
       (bytes.length === 0x1950 && legacyTag === 'UV-82')) {
     return buildImage(bytes, name, 'Starszy obraz UV‑82 · rozpoznany po identyfikatorze');
   }
-  throw new Error('Nie rozpoznano obrazu UV-82. Sprawdź, czy kopia pochodzi z tego modelu.');
+  throw new Error('Nie rozpoznano obrazu UV-82. Sprawdź, czy kopia pochodzi z tego modelu, albo odczytaj radio ponownie.');
 }
 
 function demoImage(changed) {
@@ -752,7 +752,7 @@ fileInputs.forEach((input, index) => {
     errors[index] = '';
     try {
       if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
-        throw new Error('Wybierz plik .img z kopią Baofeng UV-82.');
+        throw new Error('Wybierz plik .img z kopią Baofeng UV-82 (do 2 MB).');
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (revision !== revisions[index]) return;
@@ -812,7 +812,7 @@ tabs.forEach((tab, index) => {
   });
 });
 
-// UV-82 clone protocol. Image offsets include the eight-byte radio ID.
+// UV-82 clone protocol. See docs/PROTOKOL.md. Image offsets include the eight-byte radio ID.
 const CLONE_ACK = 0x06;
 const CLONE_HELLO = [0x50, 0xBB, 0xFF, 0x20, 0x13, 0x01, 0x05];
 // Observed with a missing firmware string on a working UV-82. The fallback is read-only.
@@ -1403,7 +1403,7 @@ get('program-file').addEventListener('change', async (event) => {
   setRadioStatus('program-status', '');
   if (!file) return;
   try {
-    if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) throw new Error('Wybierz plik .img.');
+    if (!/\.img$/i.test(file.name) || file.size > 2 * 1024 * 1024) throw new Error('Wybierz plik .img z kopią Baofeng UV-82 (do 2 MB).');
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (revision !== programRevision) return;
     const imported = parseImage(bytes, file.name);

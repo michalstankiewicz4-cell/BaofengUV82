@@ -1,5 +1,10 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.7.1
+
+- Uproszczono instrukcje i komunikaty dotyczące plików `.img`.
+- Dodano łącze do kodu źródłowego.
+
 ## 1.7.0
 
 - Poprawiono sprawdzanie potwierdzeń przy zapisie przez USB. Wcześniej odrzucenie ostatniego bloku mogło pozostać niezauważone.

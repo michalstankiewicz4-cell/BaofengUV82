@@ -12,11 +12,10 @@
 | Wysyłanie danych nie miało limitu czasu. | Niewłaściwy port mógł zablokować stronę. | Po 3 sekundach pojawia się błąd, a port jest zamykany. |
 | Błędy otwarcia portu były po angielsku. | Nie było jasne, że port zajmuje inny program. | Polski komunikat podaje przyczynę i rozwiązanie. |
 | Data w nazwie kopii była w UTC. | Po północy plik dostawał wczorajszą datę. | Nazwa zawiera lokalną datę i godzinę. |
-| Link w stopce wskazywał nieaktualny wiersz. | Otwierał niezwiązany fragment kodu. | Link prowadzi do całego pliku. |
 
 ## Jak to sprawdzono
 
-Odczyt, zapis, odrzucenie bloku, zmianę radia i zawieszony port sprawdzono w Chrome na symulowanym radiu, które odtwarza protokół UV-82. **Zapisu w wersji 1.7.0 nie sprawdzono jeszcze na prawdziwym UV-82.** Przy pierwszym użyciu zachowaj kopię `.img` i zmień jeden kanał.
+Odczyt, zapis, odrzucenie bloku, zmianę radia i zawieszony port sprawdzono w Chrome na symulowanym radiu, które odtwarza protokół UV-82. **Zapisu w wersji 1.7 nie sprawdzono jeszcze na prawdziwym UV-82.** Przy pierwszym użyciu zachowaj kopię `.img` i zmień jeden kanał.
 
 ## Znane ograniczenia
 
