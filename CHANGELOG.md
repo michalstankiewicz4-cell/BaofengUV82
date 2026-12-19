@@ -1,5 +1,9 @@
 # Historia wersji Laboratorium UV-82
 
+## 1.6.1
+
+- Dodano kopię konfiguracji dla zweryfikowanej odpowiedzi UV-82 z wartością `???????` w polu wersji firmware. Zapis przez USB wymaga rozpoznanej wersji firmware.
+
 ## 1.6.0
 
 - Dodano dźwięk klawiatury symulatora sterowany ustawieniem 8 BEEP (ON/OFF) z menu radia.

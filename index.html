@@ -201,7 +201,7 @@
 <main>
   <header>
     <div class="heading-row"><h1>Laboratorium UV‑82</h1><button class="help-button" type="button" aria-label="Pomoc na początek" aria-expanded="false" aria-controls="help-start">[?]</button></div>
-    <p class="version">Wersja 1.6.0</p>
+    <p class="version">Wersja 1.6.1</p>
     <p>Odczytaj, edytuj i zapisz kanały Baofeng UV-82 przez USB. Otwórz pliki .img, aby sprawdzić konfigurację i porównać dwie kopie bajt po bajcie.</p>
     <div class="help-panel" id="help-start" hidden><p><strong>Kopie i porównanie</strong> służą do odczytu radia i przeglądania obrazów. <strong>Programowanie kanałów</strong> zawiera edytor i zapis do radia. W <strong>Warsztacie radiowym</strong> możesz ćwiczyć obsługę panelu i nagrać dźwięk z wejścia audio.</p></div>
   </header>
@@ -218,6 +218,7 @@
     <div class="help-panel" id="help-usb" hidden>
       <p>Kabel USB–K1 do programowania ma dwie wtyczki do bocznego złącza radia. W Windows powinien pojawić się w Menedżerze urządzeń w sekcji <strong>Porty (COM i LPT)</strong>. Adapter widoczny jako słuchawki lub głośnik służy do dźwięku.</p>
       <p>Jeśli port się pojawia, lecz radio milczy, zamknij inne programy korzystające z tego portu, wyłącz radio, dociśnij obie wtyczki i włącz radio ponownie. Pobierz pierwszą kopię .img przed edycją kanałów.</p>
+      <p>Niektóre egzemplarze zwracają <code>???????</code> zamiast wersji firmware. Dla rozpoznanej odpowiedzi tego typu Laboratorium pozwala pobrać i przeglądać kopię. Zapis przez USB wymaga rozpoznanej wersji firmware.</p>
     </div>
     <p class="meta">Podłącz wyłączone radio kablem USB–K1, włącz je i wybierz port COM. W przeglądarce użyj Chrome lub Edge na komputerze.</p>
     <div class="bar">
@@ -440,6 +441,10 @@ const METADATA_MARKER = new Uint8Array([0, 255, 99, 104, 105, 114, 112, 238, 105
 const LEGACY_FIRMWARE = ['US2S2', 'B82S', 'BF82', 'N82-2', 'N822'];
 const ascii = new TextDecoder();
 
+function isFirmwarePlaceholder(bytes) {
+  return bytes.length === 14 && bytes.every((byte, index) => byte === (index < 7 ? 0x3F : 0xFF));
+}
+
 function displayText(bytes) {
   return Array.from(bytes, (byte) => byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ' ').join('').trimEnd();
 }
@@ -485,7 +490,8 @@ function buildImage(bytes, name, description) {
     name, description, bytes,
     channels: Array.from({length: CHANNEL_COUNT}, (_, number) => readChannel(bytes, number)),
     startup: textPair(bytes, STARTUP_TEXT),
-    firmware: textPair(bytes, FIRMWARE_TEXT),
+    firmware: isFirmwarePlaceholder(bytes.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14))
+      ? 'Niepodany przez radio' : textPair(bytes, FIRMWARE_TEXT),
   };
 }
 
@@ -807,6 +813,8 @@ tabs.forEach((tab, index) => {
 // UV-82 clone protocol. Image offsets include the eight-byte radio ID.
 const CLONE_ACK = 0x06;
 const CLONE_HELLO = [0x50, 0xBB, 0xFF, 0x20, 0x13, 0x01, 0x05];
+// Observed with a missing firmware string on a working UV-82. The fallback is read-only.
+const UV82_PLACEHOLDER_ID = [0xAA, 0x30, 0x79, 0x04, 0x00, 0x05, 0x20, 0xDD];
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const bytesEqual = (left, right) => left.length === right.length && left.every((byte, index) => byte === right[index]);
 
@@ -880,12 +888,16 @@ class CloneConnection {
 
   async readMemory(onProgress = () => {}) {
     const image = new Uint8Array(0x1948);
-    image.set(await this.identify());
+    const id = await this.identify();
+    image.set(id);
     await this.readBlock(0x1E80, 64, true);
     const firmwareBlock = await this.readBlock(0x1EC0, 64);
-    const firmware = displayText(firmwareBlock.subarray(48, 62));
-    if (!LEGACY_FIRMWARE.some((tag) => firmware.includes(tag))) {
-      throw new Error(`Nierozpoznana odmiana UV-82 (${firmware.trim() || 'brak identyfikatora'}). Sprawdź model na etykiecie radia.`);
+    const firmwareBytes = firmwareBlock.subarray(48, 62);
+    const firmware = displayText(firmwareBytes);
+    const writeAllowed = LEGACY_FIRMWARE.some((tag) => firmware.includes(tag));
+    if (!writeAllowed && !(bytesEqual(id, UV82_PLACEHOLDER_ID) && isFirmwarePlaceholder(firmwareBytes))) {
+      const radioId = id.map((byte) => hex(byte, 2)).join(' ');
+      throw new Error(`Radio odpowiedziało, ale odpowiedź nie pasuje do obsługiwanego UV-82. ID ${radioId}, firmware ${firmware.trim() || 'niepodany'}. Sprawdź model na etykiecie radia.`);
     }
     const finalBlock = await this.readBlock(0x1FC0, 64);
     for (let address = 0; address < 0x1800; address += 64) {
@@ -902,10 +914,10 @@ class CloneConnection {
     } else {
       image.set(await this.readBlock(0x1FC0, 64), 0x1908);
     }
-    if (!bytesEqual(image.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), firmwareBlock.subarray(48, 62))) {
+    if (!bytesEqual(image.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), firmwareBytes)) {
       throw new Error('Identyfikator firmware zmienił się podczas odczytu. Powtórz odczyt po ponownym włączeniu radia.');
     }
-    return image;
+    return {bytes: image, writeAllowed};
   }
 }
 
@@ -1191,6 +1203,10 @@ function updateProgram() {
     setRadioStatus('program-summary', 'Do zapisu potrzebna jest świeża kopia konfiguracji odczytana z radia przez USB.');
     return [];
   }
+  if (!liveBackup.writeAllowed) {
+    setRadioStatus('program-summary', 'Radio nie podało wersji firmware. Możesz edytować i pobrać projekt. Zapis przez USB jest niedostępny dla tej kopii.');
+    return [];
+  }
   if (!programImage) {
     setRadioStatus('program-summary', 'Zapisz co najmniej jeden kanał w projekcie lub zaimportuj gotowy plik .img.');
     return [];
@@ -1218,17 +1234,18 @@ get('serial-read').addEventListener('click', async () => {
     setRadioStatus('serial-status', 'Odczyt pamięci UV-82…');
     progress.value = 0;
     progress.hidden = false;
-    const bytes = await serialSession(port, (connection) => connection.readMemory((done, total) => { progress.value = done / total; }));
+    const {bytes, writeAllowed} = await serialSession(port, (connection) => connection.readMemory((done, total) => { progress.value = done / total; }));
     const name = `UV82-${new Date().toISOString().slice(0, 10)}.img`;
-    liveBackup = buildImage(bytes, name, 'Odczyt USB');
+    liveBackup = {...buildImage(bytes, name, 'Odczyt USB'), writeAllowed};
     serialPort = port;
     resetFiles();
     loadedImages[0] = liveBackup;
     selected = liveBackup.channels.find((channel) => !channel.empty)?.number ?? 0;
     paint();
     attachDownload(get('backup-save'), backupFile(bytes), name);
-    setRadioStatus('serial-status', `Odczyt zakończony. Identyfikator firmware: ${liveBackup.firmware}.`);
-    setRadioStatus('firmware-status', `Odczytany identyfikator: ${liveBackup.firmware}.`);
+    const firmwareStatus = writeAllowed ? `Identyfikator firmware: ${liveBackup.firmware}.` : 'Radio nie podało wersji firmware. Możesz pobrać kopię .img i przeglądać kanały.';
+    setRadioStatus('serial-status', `Odczyt zakończony. ${firmwareStatus}`);
+    setRadioStatus('firmware-status', firmwareStatus);
   } catch (error) {
     setRadioStatus('serial-status', error.name === 'NotFoundError' ? 'Nie wybrano portu.' : error.message, error.name !== 'NotFoundError');
   } finally {
@@ -1273,8 +1290,8 @@ get('serial-write').addEventListener('click', async () => {
   setRadioStatus('program-status', 'Sprawdzam połączenie, identyfikator i aktualny stan kanałów…');
   try {
     const count = await serialSession(port, async (connection) => {
-      const live = await connection.readMemory();
-      if (!bytesEqual(live.subarray(0, 8), baseline.bytes.subarray(0, 8)) ||
+      const {bytes: live, writeAllowed} = await connection.readMemory();
+      if (!writeAllowed || !bytesEqual(live.subarray(0, 8), baseline.bytes.subarray(0, 8)) ||
           !bytesEqual(live.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14), baseline.bytes.subarray(FIRMWARE_TEXT, FIRMWARE_TEXT + 14))) {
         throw new Error('Podłączone radio ma inny identyfikator. Zrób nową kopię przed zapisem.');
       }
